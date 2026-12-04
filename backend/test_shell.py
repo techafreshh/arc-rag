@@ -101,11 +101,162 @@ def test_route_lazy_init():
     )
 
 
+def test_interactive_testids():
+    print("\n--- Test 5: interactive hooks (suggestion cards, input, status) ---")
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    _check(
+        'suggestion pills carry data-testid="suggestion-card"',
+        'data-testid="suggestion-card"' in welcome,
+    )
+    _check(
+        "suggestion list has six starter topics",
+        welcome.count("message:") >= 6 or welcome.count("message =") >= 6,
+    )
+    _check(
+        'composer textarea carries data-testid="composer-input"',
+        'data-testid="composer-input"' in composer,
+    )
+    _check(
+        'status region carries data-testid="chat-status"',
+        'data-testid="chat-status"' in status,
+    )
+    _check(
+        "status region is an aria-live polite live region",
+        'aria-live="polite"' in status and 'role="status"' in status,
+    )
+    _check("page renders the ChatStatus region", "ChatStatus" in page)
+
+
+def test_message_contract():
+    print("\n--- Test 6: message list, streaming, evidence hooks ---")
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
+    for testid in (
+        "user-message",
+        "assistant-message",
+        "loading-state",
+        "streaming-indicator",
+    ):
+        _check(
+            f'MessageList renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in listing,
+        )
+    _check(
+        "CopyButton renders its testid prop as data-testid",
+        "data-testid={testid}" in copy,
+    )
+    _check(
+        'assistant bubble wires testid="copy-answer"',
+        'testid="copy-answer"' in listing,
+    )
+    _check(
+        'code blocks wire testid="copy-code"',
+        'testid="copy-code"' in markdown,
+    )
+    for testid in ("source-card", "lightbox", "figure"):
+        _check(
+            f'Markdown renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in markdown,
+        )
+    _check(
+        'copy control shows "Copied" feedback',
+        '"Copied"' in copy,
+    )
+    _check(
+        "assistant markdown strips trailing Source lines into cards",
+        "extractSources" in markdown,
+    )
+    _check(
+        "lightbox closes on Escape",
+        "Escape" in markdown,
+    )
+    _check(
+        "no CopilotChat-owned DOM in the shell",
+        "CopilotChat" not in listing and "react-ui" not in listing,
+    )
+
+
+def test_live_transport():
+    print("\n--- Test 7: live CopilotKit transport wiring ---")
+    page = PAGE_TSX.read_text()
+    _check(
+        "page drives the shell from useCopilotChatInternal",
+        "useCopilotChatInternal" in page,
+    )
+    _check("page sends via sendMessage", "sendMessage" in page)
+    _check(
+        "suggestion pick sends the message",
+        "onPick={handleSend}" in page,
+    )
+    _check(
+        "page keeps ChatSuggestions mounted",
+        "ChatSuggestions" in page,
+    )
+    layout = (REPO_ROOT / "frontend" / "src" / "app" / "layout.tsx").read_text()
+    _check(
+        "CopilotKit provider still wraps the app",
+        "<CopilotKit" in layout,
+    )
+
+
+def test_no_committed_keys():
+    print("\n--- Test 8: no committed API keys ---")
+    import re
+    import subprocess
+
+    tracked = subprocess.run(
+        ["git", "ls-files"],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+    ).stdout.splitlines()
+    key_like = re.compile(r"sk-(or|ant|live)-[A-Za-z0-9]{8,}")
+    offenders: list[str] = []
+    for entry in tracked:
+        path = REPO_ROOT / entry
+        if not path.is_file():
+            continue
+        if path.suffix not in {
+            ".ts",
+            ".tsx",
+            ".py",
+            ".js",
+            ".json",
+            ".yml",
+            ".yaml",
+            ".env",
+        }:
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        if key_like.search(text):
+            offenders.append(entry)
+    _check(
+        "no OpenRouter/Anthropic-style keys in tracked files",
+        not offenders,
+        ", ".join(offenders),
+    )
+    _check(
+        "no .env file committed",
+        not any(e.endswith(".env") or "/.env" in e for e in tracked),
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
     test_no_remote_logo()
     test_route_lazy_init()
+    test_interactive_testids()
+    test_message_contract()
+    test_live_transport()
+    test_no_committed_keys()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

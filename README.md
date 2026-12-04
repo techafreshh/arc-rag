@@ -131,9 +131,12 @@ arc-rag/
 │       │       └── route.ts    # CopilotKit API route → AG-UI proxy
 │       └── components/
 │           ├── AppHeader.tsx   # Brand header (data-testid="app-header")
-│           ├── WelcomeState.tsx  # Static welcome card (data-testid="welcome-state")
-│           ├── MessageList.tsx  # Local message region (data-testid="message-list")
-│           ├── Composer.tsx    # Chat input form (data-testid="composer")
+│           ├── WelcomeState.tsx  # Suggestion cards (data-testid="welcome-state"/"suggestion-card")
+│           ├── MessageList.tsx  # Live message region (data-testid="message-list", user/assistant bubbles)
+│           ├── Composer.tsx    # Chat input form (data-testid="composer"/"composer-input")
+│           ├── ChatStatus.tsx  # aria-live progress region (data-testid="chat-status")
+│           ├── Markdown.tsx  # Answer renderer (code copy, figures, lightbox, source cards)
+│           ├── CopyButton.tsx  # Copy control with Copied feedback
 │           ├── ChatImage.tsx   # Custom image renderer (clickable, rounded)
 │           ├── ChatLink.tsx    # Custom link renderer (opens in new tab)
 │           ├── ChatSuggestions.tsx  # Suggestion pills for common queries
