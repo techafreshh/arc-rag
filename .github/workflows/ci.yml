@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate backend pyproject
+        run: python -c "import tomllib, pathlib; tomllib.loads(pathlib.Path('backend/pyproject.toml').read_text()); print('pyproject OK')"
+      - name: Validate frontend package.json
+        run: python -c "import json, pathlib; json.loads(pathlib.Path('frontend/package.json').read_text()); print('package.json OK')"
+      - name: Compile Python sources
+        run: python -m compileall -q backend/src scripts
