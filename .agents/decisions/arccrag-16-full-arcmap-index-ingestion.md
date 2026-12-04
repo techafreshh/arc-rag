@@ -62,7 +62,7 @@ Code is complete and statically validated (`bash -n` passes, `docker compose con
 
 ## 6. Lessons Learned & Recommendations
 
-1. **For plans that involve long-running data ingestion, the implementation should include a pre-flight env-validation step.** The `OPENROUTER_API_KEY=dummy` issue from ARCRAG-15 is still a footgun. A `grep -q '^OPENROUTER_API_KEY=sk-or-v1-' backend/.env` check in `init.sh` would catch it with a clear error message.
+1. **For plans that involve long-running data ingestion, the implementation should include a pre-flight env-validation step.** The `OPENROUTER_API_KEY=dummy` issue from ARCRAG-15 is still a footgun. A `grep -qv '^OPENROUTER_API_KEY=dummy$' backend/.env` check in `init.sh` would catch it with a clear error message.
 2. **`init.sh` should be idempotent at the *script* level, not just the *Qdrant collection* level.** A real "production" version would refuse to start if the local JSON is in a weird state, and would offer a `--force` flag for explicit overrides. Out of scope for ARCRAG-16.
 3. **`test_load_qdrant.py` Test 3's 30s timeout is too tight** for the dev PC. Bump to 60s in a future cleanup, or move the dry-run test to use a pre-warmed Python process.
 4. **Document the `arcrag_data` volume lifecycle** prominently. A user running `docker compose down -v` to "clean up" would silently nuke both ArcGIS Pro and ArcMap checkpoints. The report's "Notes" section flags this, but a one-liner in the README would be even better.

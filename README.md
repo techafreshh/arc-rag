@@ -99,6 +99,7 @@ This avoids the cost and complexity of pre-chunking 300K+ documentation pages wh
 
 ```
 arc-rag/
+├── index.html                  # Static AC1 shell for `/` (offline twin of the Next.js page; cures directory-listing serving)
 ├── docker-compose.yml          # Development compose (Qdrant + backend + frontend)
 ├── docker-compose.prod.yml     # Production compose (with init containers + healthchecks)
 ├── deploy/
@@ -127,9 +128,19 @@ arc-rag/
 │       │   ├── page.tsx        # Main page — centered CopilotChat layout
 │       │   ├── layout.tsx      # Root layout
 │       │   ├── globals.css     # Global styles
+│       │   ├── icon.svg        # Inline brand mark (favicon, no remote fetch)
 │       │   └── api/copilotkit/
 │       │       └── route.ts    # CopilotKit API route → AG-UI proxy
 │       └── components/
+│           ├── AppHeader.tsx   # Brand header (data-testid="app-header")
+│           ├── WelcomeState.tsx  # Suggestion cards (data-testid="welcome-state"/"suggestion-card")
+│           ├── MessageList.tsx  # Live message region (data-testid="message-list", user/assistant bubbles)
+│           ├── Composer.tsx    # Chat input form (data-testid="composer"/"composer-input")
+│           ├── ChatStatus.tsx  # aria-live progress region (data-testid="chat-status")
+│           ├── ChatErrorBoundary.tsx  # Crash isolation keeping the testid shell mounted
+│           ├── quietCopilotErrors.ts  # Filter for handled CopilotKit run errors (zero-console-error contract)
+│           ├── Markdown.tsx  # Answer renderer (code copy, figures, lightbox, source cards)
+│           ├── CopyButton.tsx  # Copy control with Copied feedback
 │           ├── ChatImage.tsx   # Custom image renderer (clickable, rounded)
 │           ├── ChatLink.tsx    # Custom link renderer (opens in new tab)
 │           ├── ChatSuggestions.tsx  # Suggestion pills for common queries

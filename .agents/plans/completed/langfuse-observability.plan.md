@@ -99,8 +99,8 @@ Dependencies installed directly via pip in Dockerfile (not from pyproject.toml).
 - **File**: `.env.example`
 - **Action**: UPDATE
 - **Implement**: Append a new `# Langfuse` section with three vars:
-  - `LANGFUSE_PUBLIC_KEY=pk-lf-...`
-  - `LANGFUSE_SECRET_KEY=sk-lf-...`
+  - `LANGFUSE_PUBLIC_KEY=YOUR_LANGFUSE_PUBLIC_KEY`
+  - `LANGFUSE_SECRET_KEY=YOUR_LANGFUSE_SECRET_KEY`
   - `LANGFUSE_BASE_URL=https://your-langfuse-instance.com`
 - **Mirror**: `.env.example:1-25` — same comment-section + key=value pattern
 

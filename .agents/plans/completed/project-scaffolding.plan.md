@@ -73,12 +73,12 @@ Execute in order. Each task is atomic and verifiable.
 - **Implement**: Template with all required env vars from the PRD technical notes:
   ```
   # LLM
-  OPENROUTER_API_KEY=sk-or-...
+  OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY
   OPENROUTER_MODEL=anthropic/claude-3.5-sonnet
 
   # Embedding
   EMBEDDING_MODEL=openai/text-embedding-3-small
-  EMBEDDING_API_KEY=sk-or-...
+  EMBEDDING_API_KEY=YOUR_OPENROUTER_API_KEY
 
   # Qdrant
   QDRANT_URL=http://localhost:6333

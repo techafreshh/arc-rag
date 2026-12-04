@@ -102,10 +102,10 @@ The plan doesn't specify a timeout; I used 60 attempts × 5s = 5 minutes. If Qdr
 git pull origin feature/arccrag-15-full-arcpro-index-ingestion
 
 # 1. Set a real OpenRouter key
-echo "OPENROUTER_API_KEY=sk-or-v1-..." > backend/.env
+echo "OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY" > backend/.env
 echo "OPENROUTER_MODEL=anthropic/claude-3.5-sonnet" >> backend/.env
 echo "EMBEDDING_MODEL=openai/text-embedding-3-small" >> backend/.env
-echo "EMBEDDING_API_KEY=sk-or-v1-..." >> backend/.env
+echo "EMBEDDING_API_KEY=YOUR_OPENROUTER_API_KEY" >> backend/.env
 echo "QDRANT_URL=http://qdrant:6333" >> backend/.env
 echo "QDRANT_COLLECTION=arcgis_docs" >> backend/.env
 

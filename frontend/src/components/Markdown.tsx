@@ -1,0 +1,504 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CopyButton } from "./CopyButton";
+
+export interface SourceLink {
+  title: string;
+  url: string;
+}
+
+export interface ExtractedSources {
+  prose: string;
+  sources: SourceLink[];
+}
+
+const LINK_RE = /\[([^\]]+)\]\((https?:[^)\s]+)\)/g;
+const BARE_URL_RE = /https?:\/\/[^\s)]+/;
+
+function dedupeSources(sources: SourceLink[]): SourceLink[] {
+  const seen = new Set<string>();
+  const out: SourceLink[] = [];
+  for (const source of sources) {
+    const key = source.url.trim();
+    if (!key || seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push({ title: source.title.trim() || key, url: key });
+  }
+  return out;
+}
+
+function isSourceLine(line: string): boolean {
+  const text = line.trim();
+  if (text === "") {
+    return false;
+  }
+  // Tolerate emphasis markers around the heading ("**Sources:**") and any
+  // trailing description: the block is only stripped from the prose when at
+  // least one URL is extracted from it, so plain prose is never eaten.
+  const heading = text
+    .replace(/^[*_]{1,3}/, "")
+    .replace(/[*_]{1,3}:?$/, ":")
+    .replace(/:[*_]{1,3}$/, ":");
+  if (/^sources?:\s*$/i.test(heading)) {
+    return true;
+  }
+  if (/^sources?:/i.test(heading)) {
+    return true;
+  }
+  if (/^sources?:\s*(\[.+|https?:\/\/\S+)/i.test(text)) {
+    return true;
+  }
+  if (/^[-*\u2022]\s*(\[.+|https?:\/\/\S+)/.test(text)) {
+    return true;
+  }
+  if (/^\s*\d+[.)]\s*(\[.+|https?:\/\/\S+)/.test(text)) {
+    return true;
+  }
+  if (/^\[[^\]]+\]\(https?:[^)\s]+\)$/.test(text)) {
+    return true;
+  }
+  if (/^https?:\/\/\S+$/.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Split trailing "Source:"/"Sources:" material off the answer so it renders
+ * once as source cards instead of duplicated prose.
+ */
+export function extractSources(text: string): ExtractedSources {
+  const lines = text.split("\n");
+  let end = lines.length - 1;
+  while (end >= 0 && lines[end].trim() === "") {
+    end -= 1;
+  }
+  const collected: string[] = [];
+  let index = end;
+  while (index >= 0 && isSourceLine(lines[index])) {
+    collected.unshift(lines[index]);
+    index -= 1;
+  }
+  if (collected.length === 0) {
+    return { prose: text, sources: [] };
+  }
+  const sources: SourceLink[] = [];
+  for (const line of collected) {
+    let found = false;
+    let match: RegExpExecArray | null;
+    LINK_RE.lastIndex = 0;
+    while ((match = LINK_RE.exec(line)) !== null) {
+      sources.push({ title: match[1].trim() || match[2], url: match[2] });
+      found = true;
+    }
+    if (!found) {
+      const bare = line.match(BARE_URL_RE);
+      if (bare) {
+        sources.push({ title: bare[0], url: bare[0] });
+      }
+    }
+  }
+  if (sources.length === 0) {
+    return { prose: text, sources: [] };
+  }
+  const prose = lines
+    .slice(0, index + 1)
+    .join("\n")
+    .replace(/\s+$/, "");
+  return { prose, sources: dedupeSources(sources) };
+}
+
+function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+type InlineNode =
+  | { kind: "text"; text: string }
+  | { kind: "code"; text: string }
+  | { kind: "bold"; children: InlineNode[] }
+  | { kind: "link"; title: string; url: string }
+  | { kind: "image"; alt: string; url: string }
+  | { kind: "url"; url: string };
+
+function parseInline(input: string): InlineNode[] {
+  const nodes: InlineNode[] = [];
+  // images, links, inline code, then bare URLs
+  const token =
+    /!\[([^\]]*)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = token.exec(input)) !== null) {
+    if (match.index > last) {
+      nodes.push(...parseBold(input.slice(last, match.index)));
+    }
+    if (match[1] !== undefined && match[2] !== undefined) {
+      nodes.push({ kind: "image", alt: match[1], url: match[2] });
+    } else if (match[3] !== undefined && match[4] !== undefined) {
+      nodes.push({ kind: "link", title: match[3], url: match[4] });
+    } else if (match[5] !== undefined) {
+      nodes.push({ kind: "code", text: match[5] });
+    } else if (match[6] !== undefined) {
+      nodes.push({ kind: "url", url: match[6] });
+    }
+    last = match.index + match[0].length;
+  }
+  if (last < input.length) {
+    nodes.push(...parseBold(input.slice(last)));
+  }
+  return nodes;
+}
+
+function parseBold(input: string): InlineNode[] {
+  const out: InlineNode[] = [];
+  const bold = /\*\*([^*]+)\*\*/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = bold.exec(input)) !== null) {
+    if (match.index > last) {
+      out.push({ kind: "text", text: input.slice(last, match.index) });
+    }
+    out.push({ kind: "bold", children: [{ kind: "text", text: match[1] }] });
+    last = match.index + match[0].length;
+  }
+  if (last < input.length) {
+    out.push({ kind: "text", text: input.slice(last) });
+  }
+  return out;
+}
+
+function Lightbox({
+  src,
+  alt,
+  onClose,
+}: {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      data-testid="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt ? `Image viewer: ${alt}` : "Image viewer"}
+      className="md-lightbox"
+      onClick={onClose}
+    >
+      <div
+        className="md-lightbox-inner"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          data-testid="lightbox-close"
+          className="md-lightbox-close"
+          aria-label="Close image viewer"
+          onClick={onClose}
+        >
+          {"\u00D7"}
+        </button>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} className="md-lightbox-img" />
+      </div>
+    </div>
+  );
+}
+
+function FigureButton({
+  url,
+  alt,
+  onOpen,
+}: {
+  url: string;
+  alt: string;
+  onOpen: (src: string, alt: string) => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <button
+      type="button"
+      className="md-figure-button"
+      aria-label={alt ? `Open image: ${alt}` : "Open image full size"}
+      onClick={() => onOpen(url, alt)}
+    >
+      {failed ? (
+        // Keep the trigger visible and keyboard-focusable when the image
+        // bytes fail to load, so the lightbox stays reachable and the
+        // figure keeps its dimensions instead of collapsing to 0x0.
+        <span className="md-img-fallback">{alt || url}</span>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={url}
+          alt={alt}
+          className="md-img"
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </button>
+  );
+}
+
+function InlineNodes({
+  nodes,
+  onOpenImage,
+}: {
+  nodes: InlineNode[];
+  onOpenImage: (src: string, alt: string) => void;
+}) {
+  return (
+    <>
+      {nodes.map((node, index) => {
+        if (node.kind === "text") {
+          return <span key={index}>{node.text}</span>;
+        }
+        if (node.kind === "code") {
+          return (
+            <code key={index} className="md-inline-code">
+              {node.text}
+            </code>
+          );
+        }
+        if (node.kind === "bold") {
+          return (
+            <strong key={index}>
+              <InlineNodes nodes={node.children} onOpenImage={onOpenImage} />
+            </strong>
+          );
+        }
+        if (node.kind === "link") {
+          return (
+            <a
+              key={index}
+              href={node.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="md-link"
+            >
+              {node.title}
+            </a>
+          );
+        }
+        if (node.kind === "url") {
+          return (
+            <a
+              key={index}
+              href={node.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="md-link"
+            >
+              {node.url}
+            </a>
+          );
+        }
+        return (
+          <figure key={index} data-testid="figure" className="md-figure">
+            <FigureButton
+              url={node.url}
+              alt={node.alt}
+              onOpen={onOpenImage}
+            />
+            {node.alt && (
+              <figcaption className="md-figcaption">{node.alt}</figcaption>
+            )}
+          </figure>
+        );
+      })}
+    </>
+  );
+}
+
+interface Block {
+  key: string;
+  node: React.ReactNode;
+}
+
+export const Markdown: React.FC<{ content: string }> = ({ content }) => {
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(
+    null,
+  );
+  const { prose, sources } = extractSources(content);
+  const openImage = (src: string, alt: string) => setLightbox({ src, alt });
+
+  const blocks = parseBlocks(prose, openImage);
+  return (
+    <div className="md-body">
+      {blocks.map((block) => (
+        <div key={block.key}>{block.node}</div>
+      ))}
+      {sources.length > 0 && (
+        <div className="md-sources">
+          {sources.map((source) => (
+            <a
+              key={source.url}
+              data-testid="source-card"
+              className="md-source-card"
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="md-source-title">{source.title}</span>
+              <span className="md-source-domain">{domainOf(source.url)}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {lightbox && (
+        <Lightbox
+          src={lightbox.src}
+          alt={lightbox.alt}
+          onClose={() => setLightbox(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+function parseBlocks(
+  prose: string,
+  onOpenImage: (src: string, alt: string) => void,
+): Block[] {
+  const lines = prose.split("\n");
+  const blocks: Block[] = [];
+  let i = 0;
+  let key = 0;
+  const push = (node: React.ReactNode) => {
+    blocks.push({ key: `b${key++}`, node });
+  };
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const fence = line.match(/^```(\w*)\s*$/);
+    if (fence) {
+      const language = fence[1] || "text";
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1; // consume closing fence when present
+      const code = codeLines.join("\n");
+      push(
+        <div className="md-code">
+          <pre>
+            <code className={`language-${language}`}>{code}</code>
+          </pre>
+          <CopyButton
+            text={code}
+            testid="copy-code"
+            label="Copy code block"
+            className="copy-button md-copy-code"
+          />
+        </div>,
+      );
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      const level = heading[1].length;
+      const text = heading[2];
+      if (level === 1) {
+        push(
+          <h3 className="md-h">
+            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
+          </h3>,
+        );
+      } else if (level === 2) {
+        push(
+          <h4 className="md-h">
+            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
+          </h4>,
+        );
+      } else {
+        push(
+          <h5 className="md-h">
+            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
+          </h5>,
+        );
+      }
+      i += 1;
+      continue;
+    }
+    if (/^\s*[-*\u2022]\s+.+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*[-*\u2022]\s+.+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*\u2022]\s+/, ""));
+        i += 1;
+      }
+      push(
+        <ul className="md-list">
+          {items.map((item, index) => (
+            <li key={index}>
+              <InlineNodes nodes={parseInline(item)} onOpenImage={onOpenImage} />
+            </li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+.+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+.+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*\d+[.)]\s+/, ""));
+        i += 1;
+      }
+      push(
+        <ol className="md-list">
+          {items.map((item, index) => (
+            <li key={index}>
+              <InlineNodes nodes={parseInline(item)} onOpenImage={onOpenImage} />
+            </li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+    if (line.trim() === "") {
+      i += 1;
+      continue;
+    }
+    const paragraph: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !/^```/.test(lines[i]) &&
+      !/^#{1,3}\s/.test(lines[i]) &&
+      !/^\s*[-*\u2022]\s+/.test(lines[i]) &&
+      !/^\s*\d+[.)]\s+/.test(lines[i])
+    ) {
+      paragraph.push(lines[i]);
+      i += 1;
+    }
+    push(
+      <p className="md-p">
+        {paragraph.map((part, index) => (
+          <span key={index}>
+            {index > 0 && <br />}
+            <InlineNodes nodes={parseInline(part)} onOpenImage={onOpenImage} />
+          </span>
+        ))}
+      </p>,
+    );
+  }
+  return blocks;
+}

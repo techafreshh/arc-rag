@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { CopilotKit } from "@copilotkit/react-core";
 import "./globals.css";
 
 export const metadata = {
@@ -11,9 +10,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <CopilotKit runtimeUrl="/api/copilotkit">
-          {children}
-        </CopilotKit>
+        {children}
       </body>
     </html>
   );

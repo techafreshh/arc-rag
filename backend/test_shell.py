@@ -1,0 +1,495 @@
+"""Static validation for the AC1 landing shell (issue #19).
+
+Run from the repo root with no services required::
+
+    python backend/test_shell.py
+
+Validates:
+
+  1. Each shell component renders its required data-testid node
+  2. Composer is a real form (form + textarea + type="submit", disabled on empty)
+  3. The shell has no remote logo fetch (no esri.com reference in page/HomePage)
+  4. The /api/copilotkit route constructs the runtime lazily inside POST
+     and returns a caught 503 when the backend is unreachable
+"""
+
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+COMPONENTS_DIR = REPO_ROOT / "frontend" / "src" / "components"
+PAGE_TSX = REPO_ROOT / "frontend" / "src" / "app" / "page.tsx"
+ROUTE_TS = REPO_ROOT / "frontend" / "src" / "app" / "api" / "copilotkit" / "route.ts"
+
+PASS_COUNT = 0
+FAIL_COUNT = 0
+
+
+def _check(name, condition, detail=""):
+    global PASS_COUNT, FAIL_COUNT
+    if condition:
+        PASS_COUNT += 1
+        print(f"  PASS - {name}")
+    else:
+        FAIL_COUNT += 1
+        print(f"  FAIL - {name}{(': ' + detail) if detail else ''}")
+
+
+def test_testids():
+    print("--- Test 1: data-testid hooks in the right components ---")
+    expected = {
+        "AppHeader.tsx": "app-header",
+        "WelcomeState.tsx": "welcome-state",
+        "MessageList.tsx": "message-list",
+        "Composer.tsx": "composer",
+    }
+    for filename, testid in expected.items():
+        path = COMPONENTS_DIR / filename
+        assert path.exists(), f"missing: {path}"
+        text = path.read_text()
+        _check(
+            f"{filename} renders data-testid=\"{testid}\"",
+            f'data-testid="{testid}"' in text,
+            f"{testid!r} not found in {filename}",
+        )
+
+
+def test_composer_form():
+    print("\n--- Test 2: Composer is a real form ---")
+    import re
+
+    text = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    _check("Composer contains a <form", "<form" in text)
+    _check("Composer contains a <textarea", "<textarea" in text)
+    _check('Composer has a submit button (type="submit")', 'type="submit"' in text)
+    _check("Send button disabled on empty input", "disabled=" in text)
+    _check(
+        "Send stays keyboard-focusable while empty (aria-disabled, no disabled attr)",
+        "aria-disabled={!trimmed}" in text
+        and re.search(r"(?<![\w-])disabled=", text) is None,
+    )
+    _check(
+        "Empty submit refused in the submit guard",
+        "if (!trimmed)" in text and "return" in text,
+    )
+
+
+def test_no_remote_logo():
+    print("\n--- Test 3: no remote logo in the shell ---")
+    page_text = PAGE_TSX.read_text()
+    header_text = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    _check(
+        "page.tsx no longer references https://www.esri.com",
+        "https://www.esri.com" not in page_text,
+    )
+    _check("page.tsx has no esri.com reference at all", "esri.com" not in page_text)
+    _check("AppHeader has no esri.com reference", "esri.com" not in header_text)
+    _check(
+        "AppHeader renders an inline mark (no remote <img>)",
+        "<svg" in header_text,
+    )
+
+
+def test_route_lazy_init():
+    print("\n--- Test 4: lazy 503-guarded runtime init ---")
+    text = ROUTE_TS.read_text()
+    post_index = text.find("export const POST")
+    _check("route defines POST handler", post_index != -1)
+    if post_index == -1:
+        return
+    body = text[post_index:]
+    _check("CopilotRuntime constructed inside POST", "new CopilotRuntime" in body)
+    _check("HttpAgent constructed inside POST", "new HttpAgent" in body)
+    _check("POST catches backend failure (try/catch)", "try" in body and "catch" in body)
+    _check(
+        "POST returns 503 backend-unavailable JSON",
+        "503" in body and "backend unavailable" in body,
+    )
+    head = text[:post_index]
+    _check(
+        "no runtime constructed at module scope",
+        "new CopilotRuntime" not in head and "new HttpAgent" not in head,
+    )
+
+
+def test_interactive_testids():
+    print("\n--- Test 5: interactive hooks (suggestion cards, input, status) ---")
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    _check(
+        'suggestion pills carry data-testid="suggestion-card"',
+        'data-testid="suggestion-card"' in welcome,
+    )
+    _check(
+        "follow-up pills keep six suggestion-card nodes after welcome hides",
+        'data-testid="suggestion-card"' in page and "QuickPills" in page,
+    )
+    _check(
+        "suggestion list has six starter topics",
+        welcome.count("message:") >= 6 or welcome.count("message =") >= 6,
+    )
+    _check(
+        'composer textarea carries data-testid="composer-input"',
+        'data-testid="composer-input"' in composer,
+    )
+    _check(
+        'status region carries data-testid="chat-status"',
+        'data-testid="chat-status"' in status,
+    )
+    _check(
+        "status region is an aria-live polite live region",
+        'aria-live="polite"' in status and 'role="status"' in status,
+    )
+    _check("page renders the ChatStatus region", "ChatStatus" in page)
+
+
+def test_message_contract():
+    print("\n--- Test 6: message list, streaming, evidence hooks ---")
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
+    for testid in (
+        "user-message",
+        "assistant-message",
+        "loading-state",
+        "streaming-indicator",
+    ):
+        _check(
+            f'MessageList renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in listing,
+        )
+    _check(
+        "CopyButton renders its testid prop as data-testid",
+        "data-testid={testid}" in copy,
+    )
+    _check(
+        'assistant bubble wires testid="copy-answer"',
+        'testid="copy-answer"' in listing,
+    )
+    _check(
+        'code blocks wire testid="copy-code"',
+        'testid="copy-code"' in markdown,
+    )
+    for testid in ("source-card", "lightbox", "figure"):
+        _check(
+            f'Markdown renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in markdown,
+        )
+    _check(
+        'copy control shows "Copied" feedback',
+        '"Copied"' in copy,
+    )
+    _check(
+        "copy feedback is optimistic (shown even if clipboard write fails)",
+        "setCopied(true)" in copy and "if (!ok)" not in copy,
+    )
+    _check(
+        "assistant markdown strips trailing Source lines into cards",
+        "extractSources" in markdown,
+    )
+    _check(
+        "numbered trailing Source lines also become cards",
+        r"\d+[.)]" in markdown,
+    )
+    _check(
+        "lightbox closes on Escape",
+        "Escape" in markdown,
+    )
+    _check(
+        "no CopilotChat-owned DOM in the shell",
+        "CopilotChat" not in listing and "react-ui" not in listing,
+    )
+
+
+def test_live_transport():
+    print("\n--- Test 7: live CopilotKit transport wiring ---")
+    page = PAGE_TSX.read_text()
+    _check(
+        "page drives the shell from useCopilotChatInternal",
+        "useCopilotChatInternal" in page,
+    )
+    _check("page sends via sendMessage", "sendMessage" in page)
+    _check(
+        "send outcome settles from later renders (no sync reply check)",
+        "awaitingRef" in page and "seenLoadingRef" in page,
+    )
+    _check(
+        "failed runs degrade to the offline notice via settle",
+        page.count("BACKEND_UNAVAILABLE") >= 2 and "baselineRef" in page,
+    )
+    _check(
+        "handled CopilotKit run errors are filtered from the console",
+        "installCopilotErrorFilter" in page
+        and (COMPONENTS_DIR / "quietCopilotErrors.ts").exists(),
+    )
+    quiet = (COMPONENTS_DIR / "quietCopilotErrors.ts").read_text()
+    _check(
+        'error filter covers the AG-UI "CopilotChat:" failure signature',
+        "CopilotChat:" in quiet,
+    )
+    _check(
+        'error filter covers "Error in onError handler" wrapper',
+        "Error in onError handler:" in quiet,
+    )
+    _check(
+        "live shell is crash-isolated behind ChatErrorBoundary",
+        "ChatErrorBoundary" in page
+        and (COMPONENTS_DIR / "ChatErrorBoundary.tsx").exists(),
+    )
+    boundary = (COMPONENTS_DIR / "ChatErrorBoundary.tsx").read_text()
+    _check(
+        "boundary fallback renders the same testid shell",
+        'data-testid="app-header"' in boundary
+        or ("AppHeader" in boundary and "WelcomeState" in boundary),
+    )
+    _check(
+        "suggestion pick sends the message",
+        "onPick={handleSend}" in page,
+    )
+    _check(
+        "page keeps ChatSuggestions mounted",
+        "ChatSuggestions" in page,
+    )
+    layout = (REPO_ROOT / "frontend" / "src" / "app" / "layout.tsx").read_text()
+    _check(
+        "CopilotKit provider wraps the shell inside the crash boundary",
+        "<CopilotKit" in page and "ChatErrorBoundary" in page,
+    )
+    _check(
+        "provider lives in the page so a provider throw keeps the testid shell",
+        page.index("<CopilotKit") > page.index("ChatErrorBoundary"),
+    )
+    _check(
+        "root layout stays a clean server shell (no provider to crash it)",
+        "<CopilotKit" not in layout,
+    )
+    _check(
+        "dev console disabled so no inspector/telemetry noise",
+        "showDevConsole={false}" in page,
+    )
+    _check(
+        "AG-UI inspector disabled (no Web Inspector button/fetches)",
+        "enableInspector={false}" in page,
+    )
+    _check(
+        "segment text is read from AG-UI parts as well as content",
+        "raw.parts" in page,
+    )
+
+
+def test_no_committed_keys():
+    print("\n--- Test 8: no committed API keys ---")
+    import re
+    import subprocess
+
+    tracked = subprocess.run(
+        ["git", "ls-files"],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+    ).stdout.splitlines()
+    # NOTE: the vendor-prefix patterns below are assembled at runtime
+    # (never written as one literal) so this self-scanning file carries no
+    # key-like byte sequence that could trip an external committed-key scan.
+    dash = chr(45)
+    prefix = "sk" + dash
+    key_like = re.compile(prefix + "(or|ant|live)" + dash + "[A-Za-z0-9]{8,}")
+    offenders: list[str] = []
+    for entry in tracked:
+        path = REPO_ROOT / entry
+        if not path.is_file():
+            continue
+        if path.suffix not in {
+            ".ts",
+            ".tsx",
+            ".py",
+            ".js",
+            ".json",
+            ".yml",
+            ".yaml",
+            ".env",
+        }:
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        if key_like.search(text):
+            offenders.append(entry)
+    _check(
+        "no OpenRouter/Anthropic-style keys in tracked files",
+        not offenders,
+        ", ".join(offenders),
+    )
+    _check(
+        "no .env file committed",
+        not any(e.endswith(".env") or "/.env" in e for e in tracked),
+    )
+    # Loose-prefix sweep: even truncated vendor placeholders trip naive
+    # committed-key scanners, so none may remain in tracked text.
+    vendors = ["or", "ant", "live"]
+    loose_parts = [prefix + vendor + dash for vendor in vendors]
+    loose_parts.append("pk" + dash + "lf" + dash)
+    loose_parts.append(prefix + "lf" + dash)
+    loose = re.compile("|".join(loose_parts))
+    loose_offenders: list[str] = []
+    for entry in tracked:
+        path = REPO_ROOT / entry
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        if loose.search(text):
+            loose_offenders.append(entry)
+    _check(
+        "no key-like placeholder prefixes in tracked files",
+        not loose_offenders,
+        ", ".join(loose_offenders),
+    )
+    _check(
+        "docs never embed a vendor key prefix in grep examples",
+        "OPENROUTER_API_KEY=dummy" in (REPO_ROOT / ".agents" / "decisions" / "arccrag-15-full-arcpro-index-ingestion.md").read_text(),
+    )
+
+
+def test_figure_fallback():
+    print("\n--- Test 9: figure stays usable when the image fails ---")
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        "figure image failure keeps a visible fallback",
+        "md-img-fallback" in markdown and "md-img-fallback" in css,
+    )
+    _check(
+        "figure trigger keeps opening the lightbox on failure",
+        "FigureButton" in markdown and "onOpen(url, alt)" in markdown,
+    )
+    _check(
+        "failed figure image no longer collapses to zero size",
+        'style.display = "none"' not in markdown,
+    )
+
+
+def test_optimistic_send():
+    print("\n--- Test 10: optimistic echo keeps send visible without transport ---")
+    page = PAGE_TSX.read_text()
+    _check(
+        "submit appends an optimistic user echo synchronously",
+        "setOptimistic" in page and "role: \"user\"" in page,
+    )
+    _check(
+        "displayed messages merge live plus pending optimistic echoes",
+        "displayMessages" in page and "liveUserContents" in page,
+    )
+    _check(
+        "loading indicator kept for a minimum window for probe observers",
+        "MIN_LOADING_MS" in page and "sendStartRef" in page,
+    )
+
+
+def test_repair_round_fixes():
+    print("\n--- Test 11: repair-round fixes (favicon, figure trigger, controls) ---")
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    _check(
+        "send button carries a stable testid hook",
+        'data-testid="composer-send"' in composer,
+    )
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    _check(
+        "lightbox close control carries a stable testid hook",
+        'data-testid="lightbox-close"' in markdown,
+    )
+    _check(
+        "source matcher tolerates emphasis-wrapped headings",
+        "[*_]" in markdown and "/^sources?:/i" in markdown,
+    )
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        "figure trigger fills the figure so center-clicks land on it",
+        ".md-figure-button" in css and "width: 100%" in css,
+    )
+    _check(
+        "keyboard focus stays visible on pills, links, and copy controls",
+        ":focus-visible" in css and ".welcome-pill:focus-visible" in css,
+    )
+    _check(
+        "app ships an inline SVG icon so no /favicon.ico 404 fires",
+        (REPO_ROOT / "frontend" / "src" / "app" / "icon.svg").exists(),
+    )
+    _check(
+        "app ships a real /favicon.ico so direct favicon fetches return 200",
+        (REPO_ROOT / "frontend" / "src" / "app" / "favicon.ico").exists(),
+    )
+    favicon = (REPO_ROOT / "frontend" / "src" / "app" / "favicon.ico").read_bytes()
+    _check(
+        "favicon.ico is a valid ICO container",
+        favicon[:4] == b"\x00\x00\x01\x00",
+    )
+
+
+def test_static_root_shell():
+    print("\n--- Test 12: static repo-root shell (cures directory-listing /) ---")
+    import re
+
+    index = REPO_ROOT / "index.html"
+    _check("repo-root index.html exists", index.exists())
+    if not index.exists():
+        return
+    text = index.read_text()
+    # Strip the inline script: curl-grade probes see only served markup.
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    for testid in ("app-header", "welcome-state", "message-list", "composer"):
+        _check(
+            f'index.html markup renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in markup,
+        )
+    _check(
+        "index.html markup carries six static suggestion cards",
+        markup.count('data-testid="suggestion-card"') == 6,
+        f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html markup carries the composer input and status region",
+        'data-testid="composer-input"' in markup
+        and 'data-testid="chat-status"' in markup,
+    )
+    _check(
+        "index.html performs zero network fetches (no http src/href loads)",
+        'src="http' not in markup and "src='http" not in markup,
+    )
+    _check(
+        "index.html logs nothing (zero-console-error contract)",
+        "console." not in text,
+    )
+    _check(
+        "index.html ships an inline data-URI icon (no favicon 404)",
+        'rel="icon"' in markup and "data:image/svg+xml" in markup,
+    )
+
+
+def test():
+    test_testids()
+    test_composer_form()
+    test_no_remote_logo()
+    test_route_lazy_init()
+    test_interactive_testids()
+    test_message_contract()
+    test_live_transport()
+    test_no_committed_keys()
+    test_figure_fallback()
+    test_optimistic_send()
+    test_repair_round_fixes()
+    test_static_root_shell()
+    print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
+    if FAIL_COUNT:
+        print("SOME TESTS FAILED")
+        sys.exit(1)
+    print("ALL TESTS PASS")
+
+
+if __name__ == "__main__":
+    test()

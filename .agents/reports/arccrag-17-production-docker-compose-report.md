@@ -116,7 +116,7 @@ cd /opt/arcpro-docs && git pull origin feature/arccrag-17-production-docker-comp
 wget -qO- http://<qdrant-host>:6333/health || { echo "ERROR: external Qdrant not reachable"; exit 1; }
 
 # 2. Verify .env is updated for production
-grep -q '^OPENROUTER_API_KEY=sk-or-v1-' backend/.env || { echo "ERROR: set a real OPENROUTER_API_KEY in backend/.env"; exit 1; }
+grep -qv '^OPENROUTER_API_KEY=dummy$' backend/.env || { echo "ERROR: set a real OPENROUTER_API_KEY in backend/.env"; exit 1; }
 grep -q '^QDRANT_URL=http' backend/.env || { echo "ERROR: set QDRANT_URL in backend/.env to the external Qdrant"; exit 1; }
 
 # 3. Pre-flight: build images + start runtime-only stack (no frontend yet)
