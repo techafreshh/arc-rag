@@ -15,13 +15,17 @@ load_dotenv()
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-3.5-sonnet")
-FRONTEND_ORIGIN = os.getenv("NEXT_PUBLIC_BACKEND_URL", "http://localhost:3000")
+FRONTEND_ORIGINS = [
+    o.strip()
+    for o in os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").split(",")
+    if o.strip()
+] or ["http://localhost:3000"]
 
 app = FastAPI(title="ArcGIS Documentation RAG Agent")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_ORIGIN],
+    allow_origins=FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
