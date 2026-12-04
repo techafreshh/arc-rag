@@ -638,6 +638,87 @@ def test_ac4_suggestion_stop():
     )
 
 
+def test_ac5_tool_activity():
+    print("\n--- Test 15: AC5 tool-activity row before first token ---")
+    import re
+
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    _check(
+        'MessageList renders data-testid="tool-activity"',
+        'data-testid="tool-activity"' in listing,
+    )
+    _check(
+        'static twin markup renders data-testid="tool-activity" in the script output',
+        'data-testid="tool-activity"' in text,
+    )
+    phase = re.compile(r"Searching|Reading|Researching", re.IGNORECASE)
+    _check(
+        "MessageList tool-activity carries Searching/Reading phase copy",
+        bool(phase.search(listing)),
+    )
+    _check(
+        "static twin tool-activity carries Searching/Reading phase copy",
+        bool(phase.search(text)),
+    )
+    _check(
+        "MessageList tool-activity nests inside the isLoading loading branch",
+        "isLoading" in listing
+        and listing.find('data-testid="loading-state"') != -1
+        and listing.find('data-testid="tool-activity"')
+        > listing.find('data-testid="loading-state"'),
+    )
+    _check(
+        "MessageList tool-activity sits next to streaming-indicator",
+        listing.find('data-testid="streaming-indicator"') != -1
+        and listing.find('data-testid="tool-activity"')
+        > listing.find('data-testid="streaming-indicator"'),
+    )
+    _check(
+        "static twin tool-activity nests inside the sending loading branch",
+        "if (sending)" in text
+        and text.find('data-testid="loading-state"') != -1
+        and text.find('data-testid="tool-activity"')
+        > text.find('data-testid="loading-state"'),
+    )
+    _check(
+        ".tool-activity styled in globals.css from shell tokens",
+        ".tool-activity" in css and "var(--color-muted" in css,
+    )
+    _check(
+        ".tool-activity styled in the static twin <style>",
+        ".tool-activity" in style,
+    )
+    _check(
+        "tool-activity keeps the mobile width contract",
+        ".tool-activity" in css and "max-width: 480px" in css,
+    )
+    _check(
+        "tool-activity keeps reduced-motion parity",
+        ".tool-activity" in css and "prefers-reduced-motion" in css,
+    )
+    _check(
+        'existing loading-state hook intact',
+        'data-testid="loading-state"' in listing,
+    )
+    _check(
+        'existing streaming-indicator hook intact',
+        'data-testid="streaming-indicator"' in listing,
+    )
+    _check(
+        'existing copy-answer wiring intact',
+        'testid="copy-answer"' in listing,
+    )
+    _check(
+        "static twin logs nothing (zero-console-error contract kept)",
+        "console." not in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -653,6 +734,7 @@ def test():
     test_static_root_shell()
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
+    test_ac5_tool_activity()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

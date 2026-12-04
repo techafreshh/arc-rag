@@ -22,6 +22,12 @@ export const MessageList: React.FC<MessageListProps> = ({
 }) => {
   const lastAssistantId =
     [...messages].reverse().find((message) => message.role === "assistant")?.id;
+  // AC5 tool-activity phase: presentational only, driven by isLoading and the
+  // partial answer already in `messages` (no AG-UI tool-event dependency so
+  // the row stays visible on the fast-fail/offline path too).
+  const hasPartialAnswer = messages.some(
+    (message) => message.role === "assistant" && message.content !== "",
+  );
 
   return (
     <div
@@ -73,6 +79,15 @@ export const MessageList: React.FC<MessageListProps> = ({
               <span>.</span>
             </span>
             <span>Loading answer…</span>
+            <div
+              data-testid="tool-activity"
+              className="tool-activity"
+              role="status"
+            >
+              {hasPartialAnswer
+                ? "Reading sources…"
+                : "Searching documentation…"}
+            </div>
           </div>
         )}
       </div>
