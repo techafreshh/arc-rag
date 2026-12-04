@@ -130,6 +130,10 @@ arc-rag/
 │       │   └── api/copilotkit/
 │       │       └── route.ts    # CopilotKit API route → AG-UI proxy
 │       └── components/
+│           ├── AppHeader.tsx   # Brand header (data-testid="app-header")
+│           ├── WelcomeState.tsx  # Static welcome card (data-testid="welcome-state")
+│           ├── MessageList.tsx  # Local message region (data-testid="message-list")
+│           ├── Composer.tsx    # Chat input form (data-testid="composer")
 │           ├── ChatImage.tsx   # Custom image renderer (clickable, rounded)
 │           ├── ChatLink.tsx    # Custom link renderer (opens in new tab)
 │           ├── ChatSuggestions.tsx  # Suggestion pills for common queries
