@@ -198,7 +198,8 @@
   background-color: rgb(2 132 199);
 }
 
-.composer-send:disabled {
+.composer-send:disabled,
+.composer-send[aria-disabled="true"] {
   opacity: 0.4;
   cursor: not-allowed;
 }

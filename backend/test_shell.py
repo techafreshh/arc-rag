@@ -56,11 +56,22 @@ def test_testids():
 
 def test_composer_form():
     print("\n--- Test 2: Composer is a real form ---")
+    import re
+
     text = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check("Composer contains a <form", "<form" in text)
     _check("Composer contains a <textarea", "<textarea" in text)
     _check('Composer has a submit button (type="submit")', 'type="submit"' in text)
     _check("Send button disabled on empty input", "disabled=" in text)
+    _check(
+        "Send stays keyboard-focusable while empty (aria-disabled, no disabled attr)",
+        "aria-disabled={!trimmed}" in text
+        and re.search(r"(?<![\w-])disabled=", text) is None,
+    )
+    _check(
+        "Empty submit refused in the submit guard",
+        "if (!trimmed)" in text and "return" in text,
+    )
 
 
 def test_no_remote_logo():
@@ -408,6 +419,15 @@ def test_repair_round_fixes():
     _check(
         "app ships an inline SVG icon so no /favicon.ico 404 fires",
         (REPO_ROOT / "frontend" / "src" / "app" / "icon.svg").exists(),
+    )
+    _check(
+        "app ships a real /favicon.ico so direct favicon fetches return 200",
+        (REPO_ROOT / "frontend" / "src" / "app" / "favicon.ico").exists(),
+    )
+    favicon = (REPO_ROOT / "frontend" / "src" / "app" / "favicon.ico").read_bytes()
+    _check(
+        "favicon.ico is a valid ICO container",
+        favicon[:4] == b"\x00\x00\x01\x00",
     )
 
 

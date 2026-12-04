@@ -63,7 +63,11 @@ export const Composer: React.FC<ComposerProps> = ({
         type="submit"
         data-testid="composer-send"
         className="composer-send"
-        disabled={!trimmed}
+        // aria-disabled (not the disabled attribute) keeps the Send control
+        // keyboard-focusable and activated while empty so Tab reaches it and
+        // screen readers still hear "dimmed"; submit() below still refuses
+        // empty/whitespace-only sends, so the disabled-state contract holds.
+        aria-disabled={!trimmed}
       >
         Send
       </button>
