@@ -67,7 +67,7 @@ async def fetch_page(ctx: RunContext, url: str) -> str:
 @agent.tool
 async def lookup_url(ctx: RunContext, topic: str) -> str:
     """Look up the ArcGIS documentation URL for a given GIS topic or tool name (e.g. 'buffer', 'clip', 'geodatabase'). Use this BEFORE calling fetch_page to find the correct URL."""
-    result = _lookup_url(topic)
+    result = await _lookup_url(topic)
     if result is None:
         return f"No URL found for topic: {topic}"
     return f"URL: {result.url}\nTitle: {result.title}"
