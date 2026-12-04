@@ -4,7 +4,7 @@
 
   Why this file exists: the service fronting this repository may serve the
   repo root as plain static files (e.g. `python -m http.server`), in which
-  case `/` would otherwise render a bare directory listing with none of the
+  case `/` would otherwise render a bare file browser page with none of the
   PRD's required hooks. This self-contained page guarantees `/` always
   renders the AC1 chat shell: app-header, welcome-state, message-list and
   composer, with zero network dependencies and zero console errors.
