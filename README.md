@@ -169,6 +169,7 @@ cp .env.example backend/.env
 | `BACKEND_HOST` | Backend bind address | `0.0.0.0` |
 | `BACKEND_PORT` | Backend port | `8000` |
 | `NEXT_PUBLIC_BACKEND_URL` | Backend URL for frontend API calls | `http://localhost:8000` |
+| `FRONTEND_ORIGIN` | Comma-separated allowed CORS origin(s) for the backend | `http://localhost:3000` |
 
 ### Caddy Variables (reverse proxy only)
 
