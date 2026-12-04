@@ -1,5 +1,7 @@
 import os
 
+from contextlib import asynccontextmanager
+
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,7 +23,14 @@ FRONTEND_ORIGINS = [
     if o.strip()
 ] or ["http://localhost:3000"]
 
-app = FastAPI(title="ArcGIS Documentation RAG Agent")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    langfuse = get_client()
+    langfuse.flush()
+
+
+app = FastAPI(title="ArcGIS Documentation RAG Agent", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,12 +39,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("shutdown")
-def shutdown_event():
-    langfuse = get_client()
-    langfuse.flush()
 
 
 @app.get("/health")
