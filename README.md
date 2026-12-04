@@ -280,8 +280,9 @@ The included `deploy/Caddyfile` provides:
 # Check all services are healthy
 docker compose -f docker-compose.prod.yml ps
 
-# Test the health endpoint
-curl https://your-domain.com/health  # (via proxy, or directly: curl http://localhost:8000/health)
+# Test the backend health endpoint from inside the container
+# (prod backend publishes no host port, so check via exec)
+docker compose -f docker-compose.prod.yml exec backend wget -qO- http://localhost:8000/health
 
 # Test the frontend
 curl -I https://your-domain.com
