@@ -117,7 +117,7 @@ The system uses a "thin index + live fetch" architecture: a lightweight semantic
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                         FRONTEND                             │
-│  Next.js + CopilotKit (CopilotSidebar)                     │
+│  Next.js + CopilotKit (CopilotChat, centered layout)       │
 │  /api/copilotkit → Copilot Runtime → AG-UI to backend      │
 └─────────────────────────┬───────────────────────────────────┘
                           │ AG-UI (SSE)
@@ -146,7 +146,7 @@ The system uses a "thin index + live fetch" architecture: a lightweight semantic
 ### Directory Structure
 
 ```
-arcpro-docs/
+arc-rag/
 ├── docker-compose.yml
 ├── .env.example
 ├── frontend/
@@ -425,7 +425,7 @@ A deployed web application where a student can ask a GIS question and receive an
 **Goal:** CopilotKit frontend with inline images, deployed locally.
 
 **Deliverables:**
-- [x] Next.js app with CopilotKit sidebar
+- [x] Next.js app with centered CopilotChat layout
 - [x] Copilot Runtime API route connected to backend
 - [x] FastAPI AG-UI endpoint serving the agent
 - [x] Inline image rendering in chat

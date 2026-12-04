@@ -17,7 +17,7 @@ This avoids the cost and complexity of pre-chunking 300K+ documentation pages wh
 ```
 ┌──────────────────────────────────────────────────────────┐
 │                      FRONTEND                            │
-│  Next.js 15 + CopilotKit (CopilotSidebar)               │
+│  Next.js 15 + CopilotKit (CopilotChat, centered)        │
 │  /api/copilotkit → Copilot Runtime → AG-UI to backend   │
 └────────────────────────┬─────────────────────────────────┘
                          │ AG-UI (SSE)
@@ -98,7 +98,7 @@ This avoids the cost and complexity of pre-chunking 300K+ documentation pages wh
 ## Project Structure
 
 ```
-arcpro-docs/
+arc-rag/
 ├── docker-compose.yml          # Development compose (Qdrant + backend + frontend)
 ├── docker-compose.prod.yml     # Production compose (with init containers + healthchecks)
 ├── deploy/
@@ -124,7 +124,7 @@ arcpro-docs/
 │   ├── next.config.js          # Next.js config (standalone output, image domains)
 │   └── src/
 │       ├── app/
-│       │   ├── page.tsx        # Main page with CopilotSidebar
+│       │   ├── page.tsx        # Main page — centered CopilotChat layout
 │       │   ├── layout.tsx      # Root layout
 │       │   ├── globals.css     # Global styles
 │       │   └── api/copilotkit/
@@ -192,7 +192,7 @@ cp .env.example backend/.env
 1. **Clone the repository and configure environment:**
 
    ```bash
-   git clone <repo-url> && cd arcpro-docs
+   git clone <repo-url> && cd arc-rag
    cp .env.example backend/.env
    # Edit backend/.env with your API keys
    ```
