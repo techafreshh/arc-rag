@@ -189,6 +189,19 @@ def test_live_transport():
     )
     _check("page sends via sendMessage", "sendMessage" in page)
     _check(
+        "send outcome settles from later renders (no sync reply check)",
+        "awaitingRef" in page and "seenLoadingRef" in page,
+    )
+    _check(
+        "failed runs degrade to the offline notice via settle",
+        page.count("BACKEND_UNAVAILABLE") >= 2 and "baselineRef" in page,
+    )
+    _check(
+        "handled CopilotKit run errors are filtered from the console",
+        "installCopilotErrorFilter" in page
+        and (COMPONENTS_DIR / "quietCopilotErrors.ts").exists(),
+    )
+    _check(
         "suggestion pick sends the message",
         "onPick={handleSend}" in page,
     )

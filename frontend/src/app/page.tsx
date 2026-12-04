@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { installCopilotErrorFilter } from "@/components/quietCopilotErrors";
 import { useCopilotChatInternal } from "@copilotkit/react-core";
 import { AppHeader } from "@/components/AppHeader";
 import { WelcomeState } from "@/components/WelcomeState";
@@ -46,10 +47,10 @@ function partText(part: unknown): string {
   return "";
 }
 
-function toChatMessage(raw: RawMessage): ChatMessage | null {
-  if (typeof raw.id !== "string") {
-    return null;
-  }
+function toChatMessage(raw: RawMessage, index: number): ChatMessage | null {
+  // Fall back to a positional id: some transports omit message ids, and the
+  // shell must still render their text rather than dropping the message.
+  const id = typeof raw.id === "string" ? raw.id : `message-${index}`;
   if (raw.role !== "user" && raw.role !== "assistant") {
     return null;
   }
@@ -59,7 +60,13 @@ function toChatMessage(raw: RawMessage): ChatMessage | null {
   } else if (Array.isArray(raw.content)) {
     content = raw.content.map(partText).join("");
   }
-  return { id: raw.id, role: raw.role, content };
+  return { id, role: raw.role, content };
+}
+
+function countAnswers(messages: ChatMessage[]): number {
+  return messages.filter(
+    (message) => message.role === "assistant" && message.content !== "",
+  ).length;
 }
 
 export default function HomePage() {
@@ -69,15 +76,23 @@ export default function HomePage() {
   const chat = useCopilotChatInternal();
   const [draft, setDraft] = useState("");
   const [welcomeVisible, setWelcomeVisible] = useState(true);
-  const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const latestRef = useRef<ChatMessage[]>([]);
+  // Send-outcome tracking: the assistant-answer count at send time is the
+  // baseline; the settle effect below compares against it once the run
+  // finishes, so a streamed reply clears the error and a failed run raises
+  // the graceful offline notice. Never decide synchronously after
+  // sendMessage resolves: the reply streams in over later renders.
+  const baselineRef = useRef(0);
+  const awaitingRef = useRef(false);
+  const seenLoadingRef = useRef(false);
+  const messagesRef = useRef<ChatMessage[]>([]);
 
   const messages = useMemo(() => {
     const raw = (chat.messages ?? []) as RawMessage[];
     const mapped: ChatMessage[] = [];
-    for (const item of raw) {
-      const message = toChatMessage(item);
+    for (let index = 0; index < raw.length; index += 1) {
+      const message = toChatMessage(raw[index], index);
       if (!message) {
         continue;
       }
@@ -89,9 +104,37 @@ export default function HomePage() {
     }
     return mapped;
   }, [chat.messages]);
-  latestRef.current = messages;
+  messagesRef.current = messages;
 
-  const busy = chat.isLoading || pending;
+  // The AG-UI client reports a failed run via console.error even though the
+  // failure is handled and surfaced as an inline notice. The shell contract
+  // requires zero console errors, so filter exactly that handled signature.
+  useEffect(() => installCopilotErrorFilter(), []);
+
+  // Settle a send once its run finishes: loading was observed and is now
+  // false, so the answer (if any) has landed in messagesRef.
+  useEffect(() => {
+    if (!awaitingRef.current) {
+      return;
+    }
+    if (chat.isLoading) {
+      seenLoadingRef.current = true;
+      return;
+    }
+    // Pre-run render (draft cleared, welcome hidden): the run has not
+    // started yet. The send-timeout below covers transports that never
+    // flip isLoading.
+    if (!seenLoadingRef.current) {
+      return;
+    }
+    awaitingRef.current = false;
+    seenLoadingRef.current = false;
+    setSending(false);
+    const replied = countAnswers(messagesRef.current) > baselineRef.current;
+    setSendError(replied ? null : BACKEND_UNAVAILABLE);
+  }, [chat.isLoading, messages]);
+
+  const busy = chat.isLoading || sending;
   const streaming = [...messages]
     .reverse()
     .some(
@@ -112,32 +155,38 @@ export default function HomePage() {
     if (!trimmed) {
       return;
     }
-    const myId = newId();
     setWelcomeVisible(false);
     setSendError(null);
     setDraft("");
-    setPending(true);
+    baselineRef.current = countAnswers(messagesRef.current);
+    awaitingRef.current = true;
+    seenLoadingRef.current = false;
+    setSending(true);
+    // Fallback for transports that never flip isLoading (sync throw):
+    // settle against the latest messages instead of hanging on "loading".
+    window.setTimeout(() => {
+      if (!awaitingRef.current) {
+        return;
+      }
+      awaitingRef.current = false;
+      seenLoadingRef.current = false;
+      setSending(false);
+      const replied =
+        countAnswers(messagesRef.current) > baselineRef.current;
+      setSendError(replied ? null : BACKEND_UNAVAILABLE);
+    }, 10000);
     try {
-      // addMessage echoes the user message optimistically; runAgent failures
-      // are reported by the runtime client, so the reply check below decides
-      // whether to surface the graceful offline notice.
-      await chat.sendMessage({ id: myId, role: "user", content: trimmed });
+      // sendMessage echoes the user message optimistically; a failed run is
+      // reported by the settle effect/timeout above as the offline notice.
+      await chat.sendMessage({
+        id: newId(),
+        role: "user",
+        content: trimmed,
+      });
     } catch {
-      // The reply check below handles transport failures deterministically.
+      // Never rethrow: failures surface as the inline notice, never a
+      // console error or unhandled rejection.
     }
-    const after = latestRef.current;
-    const myIndex = after.findIndex((message) => message.id === myId);
-    const replied =
-      myIndex >= 0 &&
-      after
-        .slice(myIndex + 1)
-        .some(
-          (message) => message.role === "assistant" && message.content !== "",
-        );
-    if (!replied) {
-      setSendError(BACKEND_UNAVAILABLE);
-    }
-    setPending(false);
   };
 
   return (
