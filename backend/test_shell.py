@@ -65,12 +65,13 @@ def test_composer_form():
     _check("Send button disabled on empty input", "disabled=" in text)
     _check(
         "Send stays keyboard-focusable while empty (aria-disabled, no disabled attr)",
-        "aria-disabled={!trimmed}" in text
+        ("aria-disabled={!trimmed}" in text or "aria-disabled={!trimmed || busy}" in text)
         and re.search(r"(?<![\w-])disabled=", text) is None,
     )
     _check(
         "Empty submit refused in the submit guard",
-        "if (!trimmed)" in text and "return" in text,
+        ("if (!trimmed)" in text or "if (busy || !trimmed)" in text)
+        and "return" in text,
     )
 
 
@@ -557,6 +558,86 @@ def test_ac2_empty_state():
         )
 
 
+def test_ac4_suggestion_stop():
+    print("\n--- Test 14: AC4 suggestion click sends and shows stop/disabled ---")
+    import re
+
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        'Composer renders data-testid="stop-button"',
+        'data-testid="stop-button"' in composer,
+    )
+    _check(
+        "Stop control only mounts while busy",
+        "busy &&" in composer and 'data-testid="stop-button"' in composer,
+    )
+    _check(
+        "Send is dimmed for the whole run (busy OR-ed into aria-disabled)",
+        "aria-disabled={!trimmed || busy}" in composer,
+    )
+    _check(
+        "submit refused while busy (no double-send mid-stream)",
+        "if (busy || !trimmed)" in composer,
+    )
+    _check(
+        "Stop label reads Stop",
+        re.search(r">\s*Stop\s*</button>", composer) is not None,
+    )
+    _check(
+        "Composer keeps no disabled attribute (aria-disabled idiom only)",
+        re.search(r"(?<![\\w-])disabled=", composer) is None,
+    )
+    _check(
+        "page passes busy/onStop into Composer",
+        "busy={busy}" in page and "onStop={handleStop}" in page,
+    )
+    _check(
+        "page defines a handleStop cancel",
+        "handleStop" in page,
+    )
+    _check(
+        "handleStop stops the transport defensively",
+        "stopGeneration" in page,
+    )
+    _check(
+        "handleStop settles locally so no offline notice follows a cancel",
+        "awaitingRef.current = false" in page and "setSendError(null)" in page,
+    )
+    _check(
+        "stop control styled from the shell tokens",
+        ".composer-stop" in css,
+    )
+    _check(
+        "Stop keeps keyboard focus visible",
+        ".composer-stop:focus-visible" in css,
+    )
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        'static markup carries the stop-button hook',
+        'data-testid="stop-button"' in markup,
+    )
+    _check(
+        "static Stop shown only while the answer is pending",
+        "stopEl.hidden = false" in text and "stopEl.hidden = true" in text,
+    )
+    _check(
+        "static Stop cancels the pending answer timer",
+        "clearTimeout" in text and "pendingTimer" in text,
+    )
+    _check(
+        "static Send dimmed for the whole sending window",
+        "(empty || sending)" in text,
+    )
+    _check(
+        "static twin logs nothing (zero-console-error contract kept)",
+        "console." not in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -571,6 +652,7 @@ def test():
     test_repair_round_fixes()
     test_static_root_shell()
     test_ac2_empty_state()
+    test_ac4_suggestion_stop()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
