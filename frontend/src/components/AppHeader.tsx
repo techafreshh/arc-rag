@@ -11,9 +11,9 @@ export const AppHeader: React.FC = () => {
         <circle cx="16" cy="16" r="6" fill="#ffffff" />
         <circle cx="16" cy="16" r="2.5" fill="#0079c1" />
       </svg>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <p className="text-2xl font-semibold tracking-tight">
         ArcGIS Documentation Guide
-      </h1>
+      </p>
       <p className="text-sm text-slate-500 mt-1">
         AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation
       </p>

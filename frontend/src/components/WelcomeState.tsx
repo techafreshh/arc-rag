@@ -43,9 +43,9 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
 }) => {
   return (
     <section data-testid="welcome-state" className="welcome-state">
-      <h2 className="text-lg font-medium">
-        Welcome to the ArcGIS Documentation Guide
-      </h2>
+      <h1 data-testid="welcome-heading" className="text-lg font-medium">
+        What do you want to learn?
+      </h1>
       <p className="text-sm text-slate-500 mt-1">
         Ask a question below or pick a starter topic to begin.
       </p>
