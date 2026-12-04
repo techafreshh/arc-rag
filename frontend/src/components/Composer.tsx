@@ -45,6 +45,7 @@ export const Composer: React.FC<ComposerProps> = ({
       }}
     >
       <textarea
+        data-testid="composer-input"
         className="composer-input"
         value={current}
         onChange={(e) => setCurrent(e.target.value)}
