@@ -273,6 +273,23 @@ function HomePageInner() {
     }
   };
 
+  // User cancel for the in-flight run: stop the transport defensively,
+  // then settle locally to idle. The already-sent user message stays
+  // visible; no assistant reply and no offline notice follow a cancel.
+  // The settle effect and the 10s fallback timeout both no-op once
+  // awaitingRef is cleared, so no new timer bookkeeping is needed.
+  const handleStop = () => {
+    try {
+      (chat as { stopGeneration?: () => void }).stopGeneration?.();
+    } catch {
+      // Local settle below is sufficient; never surface a cancel error.
+    }
+    awaitingRef.current = false;
+    seenLoadingRef.current = false;
+    setSending(false);
+    setSendError(null);
+  };
+
   const showWelcome = welcomeVisible && messages.length === 0;
 
   return (
@@ -287,7 +304,7 @@ function HomePageInner() {
         {!showWelcome && <QuickPills onPick={handleSend} />}
       </main>
       <ChatStatus status={status} />
-      <Composer value={draft} onChange={setDraft} onSend={handleSend} />
+      <Composer value={draft} onChange={setDraft} onSend={handleSend} busy={busy} onStop={handleStop} />
       <ChatSuggestions />
     </div>
   );

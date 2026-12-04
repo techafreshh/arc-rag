@@ -7,6 +7,8 @@ export interface ComposerProps {
   value?: string;
   onChange?: (value: string) => void;
   placeholder?: string;
+  busy?: boolean;
+  onStop?: () => void;
 }
 
 export const Composer: React.FC<ComposerProps> = ({
@@ -14,6 +16,8 @@ export const Composer: React.FC<ComposerProps> = ({
   value,
   onChange,
   placeholder = "Ask about ArcGIS Pro or ArcMap\u2026",
+  busy = false,
+  onStop = () => {},
 }) => {
   const [internal, setInternal] = useState("");
   const controlled = value !== undefined;
@@ -28,7 +32,9 @@ export const Composer: React.FC<ComposerProps> = ({
   const trimmed = current.trim();
 
   const submit = () => {
-    if (!trimmed) {
+    // While a run is in flight the composer is busy: refuse double-sends
+    // so the optimistic echo stays a single `user-message` node.
+    if (busy || !trimmed) {
       return;
     }
     onSend(trimmed);
@@ -67,10 +73,20 @@ export const Composer: React.FC<ComposerProps> = ({
         // keyboard-focusable and activated while empty so Tab reaches it and
         // screen readers still hear "dimmed"; submit() below still refuses
         // empty/whitespace-only sends, so the disabled-state contract holds.
-        aria-disabled={!trimmed}
+        aria-disabled={!trimmed || busy}
       >
         Send
       </button>
+      {busy && (
+        <button
+          type="button"
+          data-testid="stop-button"
+          className="composer-stop"
+          onClick={onStop}
+        >
+          Stop
+        </button>
+      )}
     </form>
   );
 };

@@ -106,12 +106,18 @@
     font-size: 0.875rem; font-weight: 600; color: #fff; background: var(--color-brand, #0284c7); cursor: pointer;
   }
   .composer-send[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+  .composer-stop {
+    flex-shrink: 0; border: 1px solid var(--color-brand, #0284c7); border-radius: var(--radius-md, 0.75rem);
+    padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600;
+    color: var(--color-brand, #0284c7); background: #fff; cursor: pointer;
+  }
+  .composer-stop:hover { background: #f1f5f9; }
   .copy-button {
     border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.125rem 0.625rem;
     font-size: 0.75rem; line-height: 1.5rem; color: #334155; background: #fff; cursor: pointer;
   }
   .copy-button:hover { background: #f1f5f9; }
-  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .composer-send:focus-visible, .copy-button:focus-visible,
+  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .copy-button:focus-visible,
   .md-source-card:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
@@ -172,6 +178,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .loading-dots span { animation: none; }
+    .welcome-pill, .suggestion-card, .copy-button, .composer-input, .composer-send, .composer-stop { transition: none; }
   }
 </style>
 </head>
@@ -210,6 +217,8 @@
       aria-label="Message" rows="2" placeholder="Ask about ArcGIS Pro or ArcMap&#8230;"></textarea>
     <button type="submit" data-testid="composer-send" class="composer-send"
       id="composer-send" aria-disabled="true">Send</button>
+    <button type="button" data-testid="stop-button" class="composer-stop"
+      id="composer-stop" hidden>Stop</button>
   </form>
 </div>
 <script>
@@ -240,10 +249,12 @@
   var composerEl = document.getElementById('composer');
   var inputEl = document.getElementById('composer-input');
   var sendEl = document.getElementById('composer-send');
+  var stopEl = document.getElementById('composer-stop');
 
   var messages = [];
   var welcomeVisible = true;
   var sending = false;
+  var pendingTimer = null;
   var idCounter = 0;
 
   function escapeHtml(text) {
@@ -503,6 +514,9 @@
     }
     sending = true;
     inputEl.value = '';
+    // Busy window: keep Send mounted but dimmed and show the Stop
+    // control, mirroring the live Next.js shell's busy/disabled contract.
+    stopEl.hidden = false;
     syncSendState();
     idCounter += 1;
     messages.push({ id: 'user-' + idCounter, role: 'user', content: text });
@@ -511,18 +525,36 @@
     setStatus('Searching documentation…');
     // Minimum visible loading window so probes reliably observe the
     // loading-state/streaming-indicator hooks before the answer lands.
-    window.setTimeout(function () {
+    pendingTimer = window.setTimeout(function () {
+      pendingTimer = null;
       idCounter += 1;
       messages.push({ id: 'assistant-' + idCounter, role: 'assistant', content: demoAnswer(text) });
       sending = false;
+      stopEl.hidden = true;
+      syncSendState();
       renderMessages();
       setStatus('Answer ready.');
     }, 900);
   }
 
+  // User cancel: drop the pending answer, restore the composer, keep the
+  // already-sent user message with no assistant reply and no error.
+  function handleStop() {
+    if (!sending) { return; }
+    if (pendingTimer !== null) {
+      window.clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    sending = false;
+    stopEl.hidden = true;
+    syncSendState();
+    renderMessages();
+    setStatus('Ready');
+  }
+
   function syncSendState() {
     var empty = inputEl.value.trim() === '';
-    sendEl.setAttribute('aria-disabled', empty ? 'true' : 'false');
+    sendEl.setAttribute('aria-disabled', (empty || sending) ? 'true' : 'false');
   }
 
   /* ---- Events (delegated; no console output on any path) ---- */
@@ -615,6 +647,8 @@
     event.preventDefault();
     handleSend(inputEl.value);
   });
+
+  stopEl.addEventListener('click', handleStop);
 
   inputEl.addEventListener('input', syncSendState);
 

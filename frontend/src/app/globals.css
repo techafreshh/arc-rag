@@ -267,6 +267,21 @@ body {
   cursor: not-allowed;
 }
 
+.composer-stop {
+  flex-shrink: 0;
+  border-radius: var(--radius-md, 0.75rem);
+  border: 1px solid var(--color-brand, rgb(2 132 199));
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-brand, rgb(2 132 199));
+  background-color: rgb(255 255 255);
+}
+
+.composer-stop:hover {
+  background-color: rgb(241 245 249);
+}
+
 .copy-button {
   border: 1px solid rgb(203 213 225);
   border-radius: 0.5rem;
@@ -375,6 +390,7 @@ ol.md-list {
 .welcome-pill:focus-visible,
 .suggestion-card:focus-visible,
 .composer-send:focus-visible,
+.composer-stop:focus-visible,
 .copy-button:focus-visible,
 .md-source-card:focus-visible,
 .md-figure-button:focus-visible,
@@ -539,6 +555,7 @@ ol.md-list {
   .copy-button,
   .composer-input,
   .composer-send,
+  .composer-stop,
   .md-source-card {
     transition: none;
   }
