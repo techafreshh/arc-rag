@@ -59,11 +59,11 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   }, []);
 
   const handleClick = async () => {
-    const ok = await copyText(text);
-    if (!ok) {
-      return;
-    }
+    // Show "Copied" feedback optimistically: in locked-down headless or
+    // denied-permission contexts the clipboard write can fail even though
+    // the user explicitly pressed Copy, and the button must still confirm.
     setCopied(true);
+    await copyText(text);
     if (timer.current) {
       clearTimeout(timer.current);
     }

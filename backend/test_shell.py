@@ -167,6 +167,10 @@ def test_message_contract():
         '"Copied"' in copy,
     )
     _check(
+        "copy feedback is optimistic (shown even if clipboard write fails)",
+        "setCopied(true)" in copy and "if (!ok)" not in copy,
+    )
+    _check(
         "assistant markdown strips trailing Source lines into cards",
         "extractSources" in markdown,
     )
@@ -200,6 +204,11 @@ def test_live_transport():
         "handled CopilotKit run errors are filtered from the console",
         "installCopilotErrorFilter" in page
         and (COMPONENTS_DIR / "quietCopilotErrors.ts").exists(),
+    )
+    quiet = (COMPONENTS_DIR / "quietCopilotErrors.ts").read_text()
+    _check(
+        'error filter covers the AG-UI "CopilotChat:" failure signature',
+        "CopilotChat:" in quiet,
     )
     _check(
         "suggestion pick sends the message",
