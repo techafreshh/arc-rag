@@ -98,6 +98,8 @@ async def process(url: str):
 
 **Fix:** User's `docker-compose.override.yml` joins services to the `web_gateway` network where Qdrant lives.
 
+> **Note (2026-12-04, supersedes this item):** `docker-compose.prod.yml` is now self-contained — it ships its own `qdrant` service with persistent storage on the declared `arcrag-net` network, so the `web_gateway` override described above is obsolete.
+
 ### 8. Health Check HEAD Method Not Allowed
 **Problem:** The backend health check used `wget --spider` (HEAD method), but FastAPI's `/health` endpoint only supports GET, returning 405.
 
@@ -169,3 +171,9 @@ if html is None:
 ```bash
 docker compose -f docker-compose.prod.yml -f docker-compose.override.yml up -d --build
 ```
+
+> **Note (2026-12-04, supersedes the command above):** the prod stack is now self-contained (own `qdrant` service on `arcrag-net`), so the `web_gateway` override is obsolete. The supported command is the single-file `up` documented in the README:
+>
+> ```bash
+> docker compose -f docker-compose.prod.yml up -d --build
+> ```

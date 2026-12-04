@@ -243,12 +243,13 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 This starts:
-- **arcrag-init** — one-shot container that ingests the ArcGIS Pro index (skips if already loaded)
-- **arcrag-init-arcmap** — one-shot container that ingests the ArcMap index (runs after arcrag-init)
+- **qdrant** — vector database on ports 6333/6334 with persistent `qdrant_data` storage
+- **arcpro-init** — one-shot container that ingests the ArcGIS Pro index (skips if already loaded)
+- **arcmap-init** — one-shot container that ingests the ArcMap index (runs after arcpro-init)
 - **backend** — FastAPI server on port 8000 (1 GB memory limit)
 - **frontend** — Next.js standalone build on port 3000 (512 MB memory limit)
 
-The frontend is exposed on port 3000. All services communicate over the `arcrag-net` Docker network.
+No override file is needed: this single command brings up the full stack. All services communicate over the `arcrag-net` Docker network declared in `docker-compose.prod.yml`.
 
 #### Step 3: Set up HTTPS reverse proxy
 
