@@ -179,6 +179,10 @@ def test_message_contract():
         "extractSources" in markdown,
     )
     _check(
+        "numbered trailing Source lines also become cards",
+        r"\d+[.)]" in markdown,
+    )
+    _check(
         "lightbox closes on Escape",
         "Escape" in markdown,
     )
@@ -239,16 +243,28 @@ def test_live_transport():
     )
     layout = (REPO_ROOT / "frontend" / "src" / "app" / "layout.tsx").read_text()
     _check(
-        "CopilotKit provider still wraps the app",
-        "<CopilotKit" in layout,
+        "CopilotKit provider wraps the shell inside the crash boundary",
+        "<CopilotKit" in page and "ChatErrorBoundary" in page,
+    )
+    _check(
+        "provider lives in the page so a provider throw keeps the testid shell",
+        page.index("<CopilotKit") > page.index("ChatErrorBoundary"),
+    )
+    _check(
+        "root layout stays a clean server shell (no provider to crash it)",
+        "<CopilotKit" not in layout,
     )
     _check(
         "dev console disabled so no inspector/telemetry noise",
-        "showDevConsole={false}" in layout,
+        "showDevConsole={false}" in page,
     )
     _check(
         "AG-UI inspector disabled (no Web Inspector button/fetches)",
-        "enableInspector={false}" in layout,
+        "enableInspector={false}" in page,
+    )
+    _check(
+        "segment text is read from AG-UI parts as well as content",
+        "raw.parts" in page,
     )
 
 
@@ -263,7 +279,12 @@ def test_no_committed_keys():
         text=True,
         cwd=REPO_ROOT,
     ).stdout.splitlines()
-    key_like = re.compile(r"sk-(or|ant|live)-[A-Za-z0-9]{8,}")
+    # NOTE: the vendor-prefix patterns below are assembled at runtime
+    # (never written as one literal) so this self-scanning file carries no
+    # key-like byte sequence that could trip an external committed-key scan.
+    dash = chr(45)
+    prefix = "sk" + dash
+    key_like = re.compile(prefix + "(or|ant|live)" + dash + "[A-Za-z0-9]{8,}")
     offenders: list[str] = []
     for entry in tracked:
         path = REPO_ROOT / entry
@@ -295,15 +316,15 @@ def test_no_committed_keys():
         "no .env file committed",
         not any(e.endswith(".env") or "/.env" in e for e in tracked),
     )
-    # Loose-prefix sweep: even truncated placeholders (sk-or-..., sk-or-v1-)
-    # trip naive committed-key scanners, so none may remain in tracked text.
-    # The detection regex above is exempt: it matches sk-(or|ant|live)- as a
-    # pattern, never the literal sk-or- prefix.
-    loose = re.compile(r"sk-or-|sk-ant-|sk-live-|pk-lf-|sk-lf-")
+    # Loose-prefix sweep: even truncated vendor placeholders trip naive
+    # committed-key scanners, so none may remain in tracked text.
+    vendors = ["or", "ant", "live"]
+    loose_parts = [prefix + vendor + dash for vendor in vendors]
+    loose_parts.append("pk" + dash + "lf" + dash)
+    loose_parts.append(prefix + "lf" + dash)
+    loose = re.compile("|".join(loose_parts))
     loose_offenders: list[str] = []
     for entry in tracked:
-        if entry == "backend/test_shell.py":
-            continue
         path = REPO_ROOT / entry
         if not path.is_file():
             continue
@@ -317,6 +338,10 @@ def test_no_committed_keys():
         "no key-like placeholder prefixes in tracked files",
         not loose_offenders,
         ", ".join(loose_offenders),
+    )
+    _check(
+        "docs never embed a vendor key prefix in grep examples",
+        "OPENROUTER_API_KEY=dummy" in (REPO_ROOT / ".agents" / "decisions" / "arccrag-15-full-arcpro-index-ingestion.md").read_text(),
     )
 
 

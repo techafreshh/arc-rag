@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { installCopilotErrorFilter } from "@/components/quietCopilotErrors";
-import { useCopilotChatInternal } from "@copilotkit/react-core";
+import { CopilotKit, useCopilotChatInternal } from "@copilotkit/react-core";
 import { AppHeader } from "@/components/AppHeader";
 import { WelcomeState, DEFAULT_SUGGESTIONS } from "@/components/WelcomeState";
 import { MessageList, type ChatMessage } from "@/components/MessageList";
@@ -34,6 +34,7 @@ interface RawMessage {
   role?: unknown;
   content?: unknown;
   text?: unknown;
+  parts?: unknown;
 }
 
 function partText(part: unknown): string {
@@ -61,6 +62,9 @@ function toChatMessage(raw: RawMessage, index: number): ChatMessage | null {
     content = raw.content;
   } else if (Array.isArray(raw.content)) {
     content = raw.content.map(partText).join("");
+  } else if (Array.isArray(raw.parts)) {
+    // AG-UI style transports may carry segment text in `parts`.
+    content = raw.parts.map(partText).join("");
   } else if (typeof raw.text === "string") {
     // Some transports mirror the text outside `content`.
     content = raw.text;
@@ -240,8 +244,17 @@ function HomePageInner() {
 
 export default function HomePage() {
   return (
+    // The CopilotKit provider lives inside the crash boundary (not in the
+    // root layout) so a provider-level throw still falls back to the same
+    // testid shell instead of blanking the page.
     <ChatErrorBoundary>
-      <HomePageInner />
+      <CopilotKit
+        runtimeUrl="/api/copilotkit"
+        showDevConsole={false}
+        enableInspector={false}
+      >
+        <HomePageInner />
+      </CopilotKit>
     </ChatErrorBoundary>
   );
 }

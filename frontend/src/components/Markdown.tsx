@@ -44,6 +44,9 @@ function isSourceLine(line: string): boolean {
   if (/^[-*\u2022]\s*(\[.+|https?:\/\/\S+)/.test(text)) {
     return true;
   }
+  if (/^\s*\d+[.)]\s*(\[.+|https?:\/\/\S+)/.test(text)) {
+    return true;
+  }
   if (/^\[[^\]]+\]\(https?:[^)\s]+\)$/.test(text)) {
     return true;
   }

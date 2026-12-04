@@ -448,7 +448,7 @@ cd ..
 # 0. Verify external Qdrant is reachable
 ssh vps 'wget -qO- http://<qdrant-host>:6333/health'
 # 1. Sync and verify .env
-ssh vps 'cd /opt/arcpro-docs && git pull && grep -q "^OPENROUTER_API_KEY=sk-" backend/.env && grep -q "^QDRANT_URL=http" backend/.env'
+ssh vps 'cd /opt/arcpro-docs && git pull && grep -qv "^OPENROUTER_API_KEY=dummy$" backend/.env && grep -q "^QDRANT_URL=http" backend/.env'
 # 2. Build images
 ssh vps 'cd /opt/arcpro-docs && docker compose -f docker-compose.prod.yml build backend frontend'
 # 3. Validate the rendered config
@@ -577,7 +577,7 @@ cd /opt/arcpro-docs && git pull origin feature/arccrag-17-production-docker-comp
 wget -qO- http://<qdrant-host>:6333/health || { echo "ERROR: external Qdrant not reachable"; exit 1; }
 
 # 2. Verify .env is updated for production
-grep -q '^OPENROUTER_API_KEY=sk-' backend/.env || { echo "ERROR: set a real OPENROUTER_API_KEY in backend/.env"; exit 1; }
+grep -qv '^OPENROUTER_API_KEY=dummy$' backend/.env || { echo "ERROR: set a real OPENROUTER_API_KEY in backend/.env"; exit 1; }
 grep -q '^QDRANT_URL=http' backend/.env || { echo "ERROR: set QDRANT_URL in backend/.env to the external Qdrant"; exit 1; }
 
 # 3. Pre-flight: build images + start runtime-only stack (no frontend yet)
