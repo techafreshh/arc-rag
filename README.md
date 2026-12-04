@@ -243,7 +243,7 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 This starts:
-- **qdrant** — vector database on ports 6333/6334 with persistent `qdrant_data` storage
+- **qdrant** — vector database internal-only on `arcrag-net` (no host-published ports; reachable as `qdrant:6333`/`qdrant:6334` from stack services) with persistent `qdrant_data` storage
 - **arcpro-init** — one-shot container that ingests the ArcGIS Pro index (skips if already loaded)
 - **arcmap-init** — one-shot container that ingests the ArcMap index (runs after arcpro-init)
 - **backend** — FastAPI server on port 8000 (1 GB memory limit)
