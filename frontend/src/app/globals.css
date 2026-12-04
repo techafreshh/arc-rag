@@ -190,6 +190,24 @@ body {
   font-weight: 700;
 }
 
+.tool-activity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-muted, rgb(100 116 139));
+}
+
+.tool-activity::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill, 9999px);
+  background-color: currentColor;
+}
+
 .loading-dots span {
   animation: loading-blink 1.2s infinite;
 }
@@ -524,7 +542,8 @@ ol.md-list {
   }
 
   .message-bubble,
-  .loading-state {
+  .loading-state,
+  .tool-activity {
     width: calc(100% - 2rem);
   }
 }
@@ -547,6 +566,10 @@ ol.md-list {
 
 @media (prefers-reduced-motion: reduce) {
   .loading-dots span {
+    animation: none;
+  }
+
+  .tool-activity::before {
     animation: none;
   }
 

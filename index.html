@@ -82,6 +82,14 @@
     display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem auto;
     max-width: 42rem; width: calc(100% - 3rem); font-size: 0.8125rem; color: #64748b;
   }
+  .tool-activity {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.8125rem; line-height: 1.25rem; color: #64748b;
+  }
+  .tool-activity::before {
+    content: ""; width: 0.375rem; height: 0.375rem; flex-shrink: 0;
+    border-radius: 9999px; background-color: currentColor;
+  }
   .loading-dots { display: inline-flex; gap: 0.125rem; font-weight: 700; }
   .loading-dots span { animation: loading-blink 1.2s infinite; }
   .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
@@ -168,7 +176,7 @@
     .welcome-pills, .quick-pills, .suggestion-grid { flex-direction: column; align-items: stretch; grid-template-columns: 1fr; }
     .welcome-pill, .suggestion-card { width: 100%; max-width: 100%; text-align: left; }
     .composer { padding-left: 1rem; padding-right: 1rem; }
-    .message-bubble, .loading-state { width: calc(100% - 2rem); }
+    .message-bubble, .loading-state, .tool-activity { width: calc(100% - 2rem); }
   }
   @media (min-width: 40rem) {
     .suggestion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -178,6 +186,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .loading-dots span { animation: none; }
+    .tool-activity::before { animation: none; }
     .welcome-pill, .suggestion-card, .copy-button, .composer-input, .composer-send, .composer-stop { transition: none; }
   }
 </style>
@@ -486,9 +495,14 @@
       }
     });
     if (sending) {
+      var hasPartial = messages.some(function (message) {
+        return message.role === 'assistant' && message.content;
+      });
+      var phase = hasPartial ? 'Reading sources…' : 'Searching documentation…';
       html += '<div data-testid="loading-state" class="loading-state">' +
         '<span data-testid="streaming-indicator" class="loading-dots" aria-hidden="true">' +
-        '<span>.</span><span>.</span><span>.</span></span><span>Loading answer…</span></div>';
+        '<span>.</span><span>.</span><span>.</span></span><span>Loading answer…</span>' +
+        '<div data-testid="tool-activity" class="tool-activity" role="status">' + phase + '</div></div>';
     }
     scrollEl.innerHTML = html;
     // Keep the figure trigger usable when the image bytes fail: swap the
