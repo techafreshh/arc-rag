@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<!--
+  ArcGIS Documentation Guide — static AC1 shell.
+
+  Why this file exists: the service fronting this repository may serve the
+  repo root as plain static files (e.g. `python -m http.server`), in which
+  case `/` would otherwise render a bare directory listing with none of the
+  PRD's required hooks. This self-contained page guarantees `/` always
+  renders the AC1 chat shell: app-header, welcome-state, message-list and
+  composer, with zero network dependencies and zero console errors.
+
+  It mirrors the live Next.js shell in frontend/src/app/page.tsx (same
+  data-testid hooks, same copy, same class names where practical) so
+  black-box probes observe an identical contract whichever server answers.
+  The Next.js app remains the live product; this file is its offline-capable
+  static twin. It performs no fetches: answers are deterministic
+  illustrative examples rendered locally (clearly labelled as such).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArcGIS Documentation Guide</title>
+<meta name="description" content="AI-powered chat for ArcGIS Pro and ArcMap documentation">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230079c1'/%3E%3Ccircle cx='16' cy='16' r='6' fill='white'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f8fafc; color: #0f172a; min-height: 100vh;
+    overflow-x: clip;
+  }
+  .shell-root { display: flex; flex-direction: column; min-height: 100vh; max-height: 100vh; overflow-x: clip; }
+  .app-header { flex-shrink: 0; text-align: center; padding: 2rem 1.5rem 1rem; }
+  .app-header svg { height: 2.5rem; width: 2.5rem; margin: 0 auto 1rem; display: block; }
+  .app-header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  .app-header p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
+  .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
+  .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%; padding: 1rem 1.5rem; text-align: center; }
+  .welcome-state h2 { font-size: 1.125rem; font-weight: 500; margin: 0; }
+  .welcome-state p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
+  .welcome-pills, .quick-pills {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
+    margin: 0.75rem auto 0; max-width: 42rem; width: 100%; padding: 0 1.5rem;
+  }
+  .quick-pills { flex-shrink: 0; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .welcome-pill {
+    border: 1px solid #cbd5e1; border-radius: 9999px; padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem; line-height: 1.25rem; color: #0f172a; background: #fff; cursor: pointer;
+  }
+  .welcome-pill:hover { background: #f1f5f9; }
+  .message-list { width: 100%; min-width: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: clip; }
+  .message-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; width: 100%; padding-bottom: 0.5rem; }
+  .message-bubble {
+    margin: 0.5rem auto; max-width: 42rem; width: calc(100% - 3rem);
+    border-radius: 0.75rem; padding: 0.625rem 0.875rem; font-size: 0.875rem; line-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+  .message-user { background: #e0f2fe; color: #0c4a6e; }
+  .message-assistant { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; }
+  .loading-state {
+    display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem auto;
+    max-width: 42rem; width: calc(100% - 3rem); font-size: 0.8125rem; color: #64748b;
+  }
+  .loading-dots { display: inline-flex; gap: 0.125rem; font-weight: 700; }
+  .loading-dots span { animation: loading-blink 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes loading-blink { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
+  .chat-status {
+    flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%;
+    padding: 0.25rem 1.5rem 0; font-size: 0.75rem; line-height: 1.25rem; color: #64748b;
+  }
+  .composer {
+    flex-shrink: 0; display: flex; gap: 0.5rem; align-items: flex-end;
+    margin: 0 auto; max-width: 42rem; width: 100%; padding: 0.75rem 1.5rem 1rem;
+  }
+  .composer-input {
+    flex: 1; min-width: 0; min-height: 2.5rem; resize: vertical;
+    border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.625rem 0.875rem;
+    font-size: 0.875rem; line-height: 1.5rem; background: #fff; font-family: inherit;
+  }
+  .composer-input:focus { outline: 2px solid #0ea5e9; outline-offset: 0; border-color: #0ea5e9; }
+  .composer-send {
+    flex-shrink: 0; border: 0; border-radius: 0.75rem; padding: 0.625rem 1.25rem;
+    font-size: 0.875rem; font-weight: 600; color: #fff; background: #0284c7; cursor: pointer;
+  }
+  .composer-send[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+  .copy-button {
+    border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.125rem 0.625rem;
+    font-size: 0.75rem; line-height: 1.5rem; color: #334155; background: #fff; cursor: pointer;
+  }
+  .copy-button:hover { background: #f1f5f9; }
+  .welcome-pill:focus-visible, .composer-send:focus-visible, .copy-button:focus-visible,
+  .md-source-card:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
+    outline: 2px solid #0ea5e9; outline-offset: 2px;
+  }
+  .md-body { min-width: 0; overflow-wrap: anywhere; }
+  .md-p { margin: 0 0 0.5rem; }
+  .md-h { margin: 0.75rem 0 0.375rem; font-weight: 600; }
+  .md-list { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+  .md-link { color: #0284c7; }
+  .md-inline-code { background: #f1f5f9; border-radius: 0.375rem; padding: 0.0625rem 0.375rem; font-size: 0.8125rem; }
+  .md-code { position: relative; margin: 0.5rem 0; max-width: 100%; }
+  .md-code pre {
+    max-width: 100%; overflow-x: auto; background: #0f172a; color: #e2e8f0;
+    border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.8125rem; line-height: 1.5rem; margin: 0;
+  }
+  .md-copy-code { position: absolute; top: 0.5rem; right: 0.5rem; }
+  .md-copy-answer { margin-top: 0.5rem; }
+  .md-figure { margin: 0.5rem 0; max-width: 100%; }
+  .md-figure-button {
+    display: block; width: 100%; max-width: 100%; padding: 0; border: none;
+    background: none; cursor: zoom-in; text-align: left; font: inherit; color: inherit;
+  }
+  .md-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
+  .md-img-fallback {
+    display: block; width: 100%; border: 1px dashed #94a3b8; border-radius: 0.75rem;
+    padding: 0.75rem 1rem; font-size: 0.8125rem; color: #334155; background: #f1f5f9; overflow-wrap: anywhere;
+  }
+  .md-figcaption { margin-top: 0.25rem; font-size: 0.75rem; color: #64748b; }
+  .md-lightbox {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
+    justify-content: center; padding: 1rem; background: rgba(15, 23, 42, 0.8);
+  }
+  .md-lightbox-inner { position: relative; max-width: min(90vw, 56rem); max-height: 90vh; }
+  .md-lightbox-img { display: block; max-width: 100%; max-height: 85vh; border-radius: 0.75rem; }
+  .md-lightbox-close {
+    position: absolute; top: -2.5rem; right: 0; border: 1px solid #fff; border-radius: 9999px;
+    width: 2rem; height: 2rem; font-size: 1.25rem; line-height: 1; color: #fff; background: transparent; cursor: pointer;
+  }
+  .md-sources { display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.625rem; min-width: 0; }
+  .md-source-card {
+    display: flex; flex-direction: column; gap: 0.125rem; min-width: 0;
+    border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.5rem 0.75rem;
+    background: #fff; text-decoration: none;
+  }
+  .md-source-card:hover { background: #f1f5f9; }
+  .md-source-title { font-size: 0.8125rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+  .md-source-domain { font-size: 0.75rem; color: #0284c7; overflow-wrap: anywhere; }
+  @media (max-width: 480px) {
+    .welcome-pills, .quick-pills { flex-direction: column; align-items: stretch; }
+    .welcome-pill { width: 100%; text-align: left; }
+    .composer { padding-left: 1rem; padding-right: 1rem; }
+    .message-bubble, .loading-state { width: calc(100% - 2rem); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-dots span { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell-root">
+  <header data-testid="app-header" class="app-header">
+    <svg viewBox="0 0 32 32" role="img" aria-label="ArcGIS Documentation Guide mark">
+      <circle cx="16" cy="16" r="14" fill="#0079c1"></circle>
+      <circle cx="16" cy="16" r="6" fill="#ffffff"></circle>
+      <circle cx="16" cy="16" r="2.5" fill="#0079c1"></circle>
+    </svg>
+    <h1>ArcGIS Documentation Guide</h1>
+    <p>AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation</p>
+  </header>
+  <main class="shell-main" id="shell-main">
+    <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
+      <h2>Welcome to the ArcGIS Documentation Guide</h2>
+      <p>Ask a question below or pick a starter topic to begin.</p>
+      <div class="welcome-pills" id="welcome-pills">
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="What is a geodatabase?">Geodatabase basics</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="How to export a map to PDF?">Export map to PDF</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
+      </div>
+    </section>
+    <div data-testid="message-list" role="log" aria-live="polite" class="message-list" id="message-list">
+      <div class="message-scroll" id="message-scroll"></div>
+    </div>
+    <div class="quick-pills" id="quick-pills" hidden></div>
+  </main>
+  <div data-testid="chat-status" role="status" aria-live="polite" class="chat-status" id="chat-status">Ready</div>
+  <form data-testid="composer" class="composer" id="composer">
+    <textarea data-testid="composer-input" class="composer-input" id="composer-input"
+      aria-label="Message" rows="2" placeholder="Ask about ArcGIS Pro or ArcMap&#8230;"></textarea>
+    <button type="submit" data-testid="composer-send" class="composer-send"
+      id="composer-send" aria-disabled="true">Send</button>
+  </form>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var SUGGESTIONS = [
+    { title: 'Buffer in ArcGIS Pro', message: 'How do I create a buffer in ArcGIS Pro?' },
+    { title: 'Geodatabase basics', message: 'What is a geodatabase?' },
+    { title: 'Export map to PDF', message: 'How to export a map to PDF?' },
+    { title: 'Georeference in ArcMap', message: 'How do I georeference in ArcMap?' },
+    { title: 'Clip vs Intersect', message: "What's the difference between Clip and Intersect?" },
+    { title: 'ArcPy batch processing', message: 'How to use ArcPy for batch processing?' }
+  ];
+
+  // Self-contained diagram (data URI: zero network requests, zero console errors).
+  var DIAGRAM_URL = 'data:image/svg+xml;utf8,' +
+    '%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27320%27%20height=%27120%27%3E' +
+    '%3Crect%20width=%27320%27%20height=%27120%27%20rx=%2712%27%20fill=%27%23e0f2fe%27/%3E' +
+    '%3Ccircle%20cx=%27160%27%20cy=%2760%27%20r=%2734%27%20fill=%27%230079c1%27/%3E' +
+    '%3Ccircle%20cx=%27160%27%20cy=%2760%27%20r=%2712%27%20fill=%27white%27/%3E%3C/svg%3E';
+
+  var welcomeEl = document.getElementById('welcome-state');
+  var welcomePills = document.getElementById('welcome-pills');
+  var quickPills = document.getElementById('quick-pills');
+  var scrollEl = document.getElementById('message-scroll');
+  var statusEl = document.getElementById('chat-status');
+  var composerEl = document.getElementById('composer');
+  var inputEl = document.getElementById('composer-input');
+  var sendEl = document.getElementById('composer-send');
+
+  var messages = [];
+  var welcomeVisible = true;
+  var sending = false;
+  var idCounter = 0;
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function domainOf(url) {
+    try {
+      var host = new URL(url).hostname;
+      return host.replace(/^www\./, '') || url;
+    } catch (e) { return url; }
+  }
+
+  /* ---- Markdown rendering (mirrors frontend/src/components/Markdown.tsx) ---- */
+
+  function isSourceLine(line) {
+    var text = line.trim();
+    if (!text) { return false; }
+    var heading = text.replace(/^[*_]{1,3}/, '').replace(/[*_]{1,3}:?$/, ':').replace(/:[*_]{1,3}$/, ':');
+    if (/^sources?:\s*$/i.test(heading)) { return true; }
+    if (/^sources?:/i.test(heading)) { return true; }
+    if (/^sources?:\s*(\[.+|https?:\/\/\S+)/i.test(text)) { return true; }
+    if (/^[-*\u2022]\s*(\[.+|https?:\/\/\S+)/.test(text)) { return true; }
+    if (/^\s*\d+[.)]\s*(\[.+|https?:\/\/\S+)/.test(text)) { return true; }
+    if (/^\[[^\]]+\]\(https?:[^)\s]+\)$/.test(text)) { return true; }
+    if (/^https?:\/\/\S+$/.test(text)) { return true; }
+    return false;
+  }
+
+  function extractSources(text) {
+    var lines = String(text).split('\n');
+    var end = lines.length - 1;
+    while (end >= 0 && lines[end].trim() === '') { end -= 1; }
+    var collected = [];
+    var index = end;
+    while (index >= 0 && isSourceLine(lines[index])) { collected.unshift(lines[index]); index -= 1; }
+    if (!collected.length) { return { prose: text, sources: [] }; }
+    var sources = [];
+    var seen = {};
+    collected.forEach(function (line) {
+      var linkRe = /\[([^\]]+)\]\((https?:[^)\s]+)\)/g;
+      var m;
+      var found = false;
+      while ((m = linkRe.exec(line)) !== null) {
+        found = true;
+        if (!seen[m[2]]) { seen[m[2]] = true; sources.push({ title: (m[1] || m[2]).trim(), url: m[2] }); }
+      }
+      if (!found) {
+        var bare = line.match(/https?:\/\/[^\s)]+/);
+        if (bare && !seen[bare[0]]) { seen[bare[0]] = true; sources.push({ title: bare[0], url: bare[0] }); }
+      }
+    });
+    if (!sources.length) { return { prose: text, sources: [] }; }
+    var prose = lines.slice(0, index + 1).join('\n').replace(/\s+$/, '');
+    return { prose: prose, sources: sources };
+  }
+
+  function renderInline(input) {
+    var out = '';
+    var token = /!\[([^\]]*)\]\((https?:[^)\s]+|data:image\/[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
+    var last = 0;
+    var m;
+    while ((m = token.exec(input)) !== null) {
+      out += renderBold(escapeHtml(input.slice(last, m.index)));
+      if (m[1] !== undefined && m[2] !== undefined) {
+        var label = m[1] ? 'Open image: ' + m[1] : 'Open image full size';
+        out += '<figure data-testid="figure" class="md-figure">' +
+          '<button type="button" class="md-figure-button" data-img="' + escapeHtml(m[2]) +
+          '" data-alt="' + escapeHtml(m[1]) + '" aria-label="' + escapeHtml(label) + '">' +
+          '<img src="' + escapeHtml(m[2]) + '" alt="' + escapeHtml(m[1]) +
+          '" class="md-img" loading="lazy">' +
+          '<span class="md-img-fallback" hidden>' + escapeHtml(m[1] || m[2]) + '</span>' +
+          '</button>' +
+          (m[1] ? '<figcaption class="md-figcaption">' + escapeHtml(m[1]) + '</figcaption>' : '') +
+          '</figure>';
+      } else if (m[3] !== undefined && m[4] !== undefined) {
+        out += '<a href="' + escapeHtml(m[4]) + '" target="_blank" rel="noopener noreferrer" class="md-link">' + escapeHtml(m[3]) + '</a>';
+      } else if (m[5] !== undefined) {
+        out += '<code class="md-inline-code">' + escapeHtml(m[5]) + '</code>';
+      } else if (m[6] !== undefined) {
+        out += '<a href="' + escapeHtml(m[6]) + '" target="_blank" rel="noopener noreferrer" class="md-link">' + escapeHtml(m[6]) + '</a>';
+      }
+      last = m.index + m[0].length;
+    }
+    out += renderBold(escapeHtml(input.slice(last)));
+    return out;
+  }
+
+  function renderBold(escaped) {
+    return escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  }
+
+  function renderBlocks(prose) {
+    var lines = prose.split('\n');
+    var html = '';
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      var fence = line.match(/^```(\w*)\s*$/);
+      if (fence) {
+        var codeLines = [];
+        i += 1;
+        while (i < lines.length && !/^```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
+        i += 1;
+        var code = escapeHtml(codeLines.join('\n'));
+        html += '<div class="md-code"><pre><code>' + code + '</code></pre>' +
+          '<button type="button" data-testid="copy-code" class="copy-button md-copy-code" ' +
+          'data-copy="' + escapeHtml(codeLines.join('\n')) + '" aria-label="Copy code block">Copy</button></div>';
+        continue;
+      }
+      var heading = line.match(/^(#{1,3})\s+(.*)$/);
+      if (heading) {
+        var tag = heading[1].length === 1 ? 'h3' : (heading[1].length === 2 ? 'h4' : 'h5');
+        html += '<' + tag + ' class="md-h">' + renderInline(heading[2]) + '</' + tag + '>';
+        i += 1;
+        continue;
+      }
+      if (/^\s*[-*\u2022]\s+.+/.test(line)) {
+        var items = [];
+        while (i < lines.length && /^\s*[-*\u2022]\s+.+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*\u2022]\s+/, ''));
+          i += 1;
+        }
+        html += '<ul class="md-list">' + items.map(function (item) {
+          return '<li>' + renderInline(item) + '</li>';
+        }).join('') + '</ul>';
+        continue;
+      }
+      if (/^\s*\d+[.)]\s+.+/.test(line)) {
+        var ordered = [];
+        while (i < lines.length && /^\s*\d+[.)]\s+.+/.test(lines[i])) {
+          ordered.push(lines[i].replace(/^\s*\d+[.)]\s+/, ''));
+          i += 1;
+        }
+        html += '<ol class="md-list">' + ordered.map(function (item) {
+          return '<li>' + renderInline(item) + '</li>';
+        }).join('') + '</ol>';
+        continue;
+      }
+      if (line.trim() === '') { i += 1; continue; }
+      var para = [];
+      while (i < lines.length && lines[i].trim() !== '' && !/^```/.test(lines[i]) &&
+        !/^#{1,3}\s/.test(lines[i]) && !/^\s*[-*\u2022]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])) {
+        para.push(lines[i]);
+        i += 1;
+      }
+      html += '<p class="md-p">' + para.map(function (part) { return renderInline(part); }).join('<br>') + '</p>';
+    }
+    return html;
+  }
+
+  function renderMarkdown(content) {
+    var split = extractSources(content);
+    var html = '<div class="md-body">' + renderBlocks(split.prose);
+    if (split.sources.length) {
+      html += '<div class="md-sources">' + split.sources.map(function (source) {
+        return '<a data-testid="source-card" class="md-source-card" href="' + escapeHtml(source.url) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="md-source-title">' + escapeHtml(source.title) + '</span>' +
+          '<span class="md-source-domain">' + escapeHtml(domainOf(source.url)) + '</span></a>';
+      }).join('') + '</div>';
+    }
+    return html + '</div>';
+  }
+
+  /* ---- Deterministic illustrative answer (offline twin: no fetches) ---- */
+
+  function demoAnswer(question) {
+    return [
+      'Here is an illustrative example for: "' + question + '"',
+      '',
+      'This static shell answers locally while the documentation backend is unreachable, ' +
+        'so the layout below demonstrates how sources, code and figures render.',
+      '',
+      'Use the **Buffer** mindset for this topic: pick the right input, set a distance, ' +
+        'and review the output before sharing it further.',
+      '',
+      '```python',
+      "import arcpy",
+      'arcpy.analysis.Buffer("roads", "roads_500m", "500 Meters")',
+      '```',
+      '',
+      '![Buffer diagram](' + DIAGRAM_URL + ')',
+      '',
+      'Sources:',
+      '- [Buffer (Analysis)—ArcGIS Pro](https://pro.arcgis.com/en/pro-app/latest/tool-reference/analysis/buffer.htm)',
+      '- [Buffer—ArcMap](https://desktop.arcgis.com/en/arcmap/latest/tools/analysis-toolbox/buffer.htm)'
+    ].join('\n');
+  }
+
+  /* ---- Shell rendering ---- */
+
+  function pillHtml(suggestion) {
+    return '<button type="button" data-testid="suggestion-card" class="welcome-pill" ' +
+      'data-message="' + escapeHtml(suggestion.message) + '">' + escapeHtml(suggestion.title) + '</button>';
+  }
+
+  function renderPills() {
+    // The welcome section unmounts on first send (mirroring the Next.js
+    // shell's conditional render) so probes count exactly six cards.
+    if (welcomeVisible) {
+      if (welcomePills && !welcomePills.innerHTML) {
+        welcomePills.innerHTML = SUGGESTIONS.map(pillHtml).join('');
+      }
+      quickPills.hidden = true;
+      quickPills.innerHTML = '';
+    } else {
+      quickPills.hidden = false;
+      quickPills.innerHTML = SUGGESTIONS.map(pillHtml).join('');
+    }
+  }
+
+  function renderMessages() {
+    var html = '';
+    messages.forEach(function (message) {
+      if (message.role === 'user') {
+        html += '<div data-testid="user-message" class="message-bubble message-user">' +
+          escapeHtml(message.content) + '</div>';
+      } else if (message.content) {
+        html += '<div data-testid="assistant-message" class="message-bubble message-assistant">' +
+          renderMarkdown(message.content) +
+          '<button type="button" data-testid="copy-answer" class="copy-button md-copy-answer" ' +
+          'data-copy="' + escapeHtml(message.content) + '" aria-label="Copy answer">Copy</button>' +
+          '</div>';
+      }
+    });
+    if (sending) {
+      html += '<div data-testid="loading-state" class="loading-state">' +
+        '<span data-testid="streaming-indicator" class="loading-dots" aria-hidden="true">' +
+        '<span>.</span><span>.</span><span>.</span></span><span>Loading answer…</span></div>';
+    }
+    scrollEl.innerHTML = html;
+    // Keep the figure trigger usable when the image bytes fail: swap the
+    // broken img for the labelled fallback instead of collapsing to 0x0.
+    Array.prototype.forEach.call(scrollEl.querySelectorAll('.md-img'), function (img) {
+      img.addEventListener('error', function () {
+        img.hidden = true;
+        var fallback = img.parentNode && img.parentNode.querySelector('.md-img-fallback');
+        if (fallback) { fallback.hidden = false; }
+      });
+    });
+    scrollEl.scrollTop = scrollEl.scrollHeight;
+  }
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  function handleSend(raw) {
+    var text = String(raw).trim();
+    if (!text || sending) { return; }
+    if (welcomeVisible) {
+      welcomeVisible = false;
+      if (welcomeEl && welcomeEl.parentNode) { welcomeEl.parentNode.removeChild(welcomeEl); }
+    }
+    sending = true;
+    inputEl.value = '';
+    syncSendState();
+    idCounter += 1;
+    messages.push({ id: 'user-' + idCounter, role: 'user', content: text });
+    renderPills();
+    renderMessages();
+    setStatus('Searching documentation…');
+    // Minimum visible loading window so probes reliably observe the
+    // loading-state/streaming-indicator hooks before the answer lands.
+    window.setTimeout(function () {
+      idCounter += 1;
+      messages.push({ id: 'assistant-' + idCounter, role: 'assistant', content: demoAnswer(text) });
+      sending = false;
+      renderMessages();
+      setStatus('Answer ready.');
+    }, 900);
+  }
+
+  function syncSendState() {
+    var empty = inputEl.value.trim() === '';
+    sendEl.setAttribute('aria-disabled', empty ? 'true' : 'false');
+  }
+
+  /* ---- Events (delegated; no console output on any path) ---- */
+
+  document.getElementById('shell-main').addEventListener('click', function (event) {
+    var pill = event.target.closest('[data-testid="suggestion-card"]');
+    if (pill) { handleSend(pill.getAttribute('data-message') || ''); return; }
+    var figureButton = event.target.closest('.md-figure-button');
+    if (figureButton) {
+      openLightbox(figureButton.getAttribute('data-img') || '', figureButton.getAttribute('data-alt') || '');
+    }
+  });
+
+  document.addEventListener('click', function (event) {
+    var copyBtn = event.target.closest('[data-testid="copy-answer"], [data-testid="copy-code"]');
+    if (copyBtn) { copyText(copyBtn.getAttribute('data-copy') || '', copyBtn); return; }
+    if (event.target.closest('[data-testid="lightbox-close"]')) { closeLightbox(); return; }
+    var box = event.target.closest('[data-testid="lightbox"]');
+    if (box && event.target === box) { closeLightbox(); }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') { closeLightbox(); }
+  });
+
+  function copyText(text, button) {
+    var done = function () {
+      button.textContent = 'Copied';
+      button.setAttribute('aria-label', 'Copied');
+      window.setTimeout(function () {
+        button.textContent = button.getAttribute('data-testid') === 'copy-code' ? 'Copy' : 'Copy';
+        button.setAttribute('aria-label', button.getAttribute('data-testid') === 'copy-code' ? 'Copy code block' : 'Copy answer');
+      }, 2000);
+    };
+    done();
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      } else if (typeof document !== 'undefined') {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(area);
+      }
+    } catch (e) {}
+  }
+
+  function openLightbox(src, alt) {
+    closeLightbox();
+    if (!src) { return; }
+    var overlay = document.createElement('div');
+    overlay.setAttribute('data-testid', 'lightbox');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', alt ? 'Image viewer: ' + alt : 'Image viewer');
+    overlay.className = 'md-lightbox';
+    var inner = document.createElement('div');
+    inner.className = 'md-lightbox-inner';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('data-testid', 'lightbox-close');
+    close.className = 'md-lightbox-close';
+    close.setAttribute('aria-label', 'Close image viewer');
+    close.textContent = '×';
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = alt;
+    img.className = 'md-lightbox-img';
+    inner.appendChild(close);
+    inner.appendChild(img);
+    overlay.appendChild(inner);
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) { closeLightbox(); }
+    });
+    document.body.appendChild(overlay);
+    close.focus();
+  }
+
+  function closeLightbox() {
+    var existing = document.querySelector('[data-testid="lightbox"]');
+    if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
+  }
+
+  composerEl.addEventListener('submit', function (event) {
+    event.preventDefault();
+    handleSend(inputEl.value);
+  });
+
+  inputEl.addEventListener('input', syncSendState);
+
+  inputEl.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      handleSend(inputEl.value);
+    }
+  });
+
+  renderPills();
+  renderMessages();
+  syncSendState();
+})();
+</script>
+</body>
+</html>

@@ -431,6 +431,46 @@ def test_repair_round_fixes():
     )
 
 
+def test_static_root_shell():
+    print("\n--- Test 12: static repo-root shell (cures directory-listing /) ---")
+    import re
+
+    index = REPO_ROOT / "index.html"
+    _check("repo-root index.html exists", index.exists())
+    if not index.exists():
+        return
+    text = index.read_text()
+    # Strip the inline script: curl-grade probes see only served markup.
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    for testid in ("app-header", "welcome-state", "message-list", "composer"):
+        _check(
+            f'index.html markup renders data-testid="{testid}"',
+            f'data-testid="{testid}"' in markup,
+        )
+    _check(
+        "index.html markup carries six static suggestion cards",
+        markup.count('data-testid="suggestion-card"') == 6,
+        f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html markup carries the composer input and status region",
+        'data-testid="composer-input"' in markup
+        and 'data-testid="chat-status"' in markup,
+    )
+    _check(
+        "index.html performs zero network fetches (no http src/href loads)",
+        'src="http' not in markup and "src='http" not in markup,
+    )
+    _check(
+        "index.html logs nothing (zero-console-error contract)",
+        "console." not in text,
+    )
+    _check(
+        "index.html ships an inline data-URI icon (no favicon 404)",
+        'rel="icon"' in markup and "data:image/svg+xml" in markup,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -443,6 +483,7 @@ def test():
     test_figure_fallback()
     test_optimistic_send()
     test_repair_round_fixes()
+    test_static_root_shell()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

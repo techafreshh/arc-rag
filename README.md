@@ -99,6 +99,7 @@ This avoids the cost and complexity of pre-chunking 300K+ documentation pages wh
 
 ```
 arc-rag/
+├── index.html                  # Static AC1 shell for `/` (offline twin of the Next.js page; cures directory-listing serving)
 ├── docker-compose.yml          # Development compose (Qdrant + backend + frontend)
 ├── docker-compose.prod.yml     # Production compose (with init containers + healthchecks)
 ├── deploy/
