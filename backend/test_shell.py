@@ -380,6 +380,37 @@ def test_optimistic_send():
     )
 
 
+def test_repair_round_fixes():
+    print("\n--- Test 11: repair-round fixes (favicon, figure trigger, controls) ---")
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    _check(
+        "send button carries a stable testid hook",
+        'data-testid="composer-send"' in composer,
+    )
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    _check(
+        "lightbox close control carries a stable testid hook",
+        'data-testid="lightbox-close"' in markdown,
+    )
+    _check(
+        "source matcher tolerates emphasis-wrapped headings",
+        "[*_]" in markdown and "/^sources?:/i" in markdown,
+    )
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        "figure trigger fills the figure so center-clicks land on it",
+        ".md-figure-button" in css and "width: 100%" in css,
+    )
+    _check(
+        "keyboard focus stays visible on pills, links, and copy controls",
+        ":focus-visible" in css and ".welcome-pill:focus-visible" in css,
+    )
+    _check(
+        "app ships an inline SVG icon so no /favicon.ico 404 fires",
+        (REPO_ROOT / "frontend" / "src" / "app" / "icon.svg").exists(),
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -391,6 +422,7 @@ def test():
     test_no_committed_keys()
     test_figure_fallback()
     test_optimistic_send()
+    test_repair_round_fixes()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

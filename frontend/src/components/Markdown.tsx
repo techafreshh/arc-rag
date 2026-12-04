@@ -35,7 +35,17 @@ function isSourceLine(line: string): boolean {
   if (text === "") {
     return false;
   }
-  if (/^sources?:\s*$/i.test(text)) {
+  // Tolerate emphasis markers around the heading ("**Sources:**") and any
+  // trailing description: the block is only stripped from the prose when at
+  // least one URL is extracted from it, so plain prose is never eaten.
+  const heading = text
+    .replace(/^[*_]{1,3}/, "")
+    .replace(/[*_]{1,3}:?$/, ":")
+    .replace(/:[*_]{1,3}$/, ":");
+  if (/^sources?:\s*$/i.test(heading)) {
+    return true;
+  }
+  if (/^sources?:/i.test(heading)) {
     return true;
   }
   if (/^sources?:\s*(\[.+|https?:\/\/\S+)/i.test(text)) {
@@ -197,6 +207,7 @@ function Lightbox({
       >
         <button
           type="button"
+          data-testid="lightbox-close"
           className="md-lightbox-close"
           aria-label="Close image viewer"
           onClick={onClose}

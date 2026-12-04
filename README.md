@@ -127,6 +127,7 @@ arc-rag/
 │       │   ├── page.tsx        # Main page — centered CopilotChat layout
 │       │   ├── layout.tsx      # Root layout
 │       │   ├── globals.css     # Global styles
+│       │   ├── icon.svg        # Inline brand mark (favicon, no remote fetch)
 │       │   └── api/copilotkit/
 │       │       └── route.ts    # CopilotKit API route → AG-UI proxy
 │       └── components/

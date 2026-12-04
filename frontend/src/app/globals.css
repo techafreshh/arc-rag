@@ -297,11 +297,25 @@ ol.md-list {
 
 .md-figure-button {
   display: block;
+  width: 100%;
   max-width: 100%;
   padding: 0;
   border: none;
   background: none;
   cursor: zoom-in;
+  text-align: left;
+}
+
+/* Keyboard users land on pills, links, and copy controls via Tab: keep the
+   focused control unmistakable without changing the resting design. */
+.welcome-pill:focus-visible,
+.composer-send:focus-visible,
+.copy-button:focus-visible,
+.md-source-card:focus-visible,
+.md-figure-button:focus-visible,
+.md-link:focus-visible {
+  outline: 2px solid rgb(14 165 233);
+  outline-offset: 2px;
 }
 
 .md-img {
@@ -314,6 +328,7 @@ ol.md-list {
 .md-img-fallback {
   display: block;
   min-width: 8rem;
+  width: 100%;
   max-width: 100%;
   border: 1px dashed rgb(148 163 184);
   border-radius: 0.75rem;

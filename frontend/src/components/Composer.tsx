@@ -61,6 +61,7 @@ export const Composer: React.FC<ComposerProps> = ({
       />
       <button
         type="submit"
+        data-testid="composer-send"
         className="composer-send"
         disabled={!trimmed}
       >
