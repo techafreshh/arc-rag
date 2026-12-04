@@ -92,13 +92,13 @@ function countAnswers(messages: ChatMessage[]): number {
 
 function QuickPills({ onPick }: { onPick: (message: string) => void }) {
   return (
-    <div className="quick-pills" aria-label="Suggested follow-up questions">
+    <div className="quick-pills suggestion-grid" aria-label="Suggested follow-up questions">
       {DEFAULT_SUGGESTIONS.map((suggestion) => (
         <button
           key={suggestion.title}
           type="button"
           data-testid="suggestion-card"
-          className="welcome-pill"
+          className="welcome-pill suggestion-card"
           onClick={() => onPick(suggestion.message)}
         >
           {suggestion.title}

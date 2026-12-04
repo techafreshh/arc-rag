@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+:root {
+  --color-ink: #0f172a;
+  --color-brand: #0284c7;
+  --color-brand-dark: #0c4a6e;
+  --color-muted: #64748b;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-pill: 9999px;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
 .copilotKitChat {
   height: 100%;
   flex: 1;
@@ -7,6 +23,7 @@
 }
 
 .shell-root {
+  min-width: 0;
   overflow-x: clip;
 }
 
@@ -49,15 +66,44 @@
 
 .welcome-pill {
   border: 1px solid rgb(203 213 225);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill, 9999px);
   padding: 0.375rem 0.875rem;
   font-size: 0.8125rem;
   line-height: 1.25rem;
-  color: rgb(15 23 42);
+  color: var(--color-ink, rgb(15 23 42));
   background-color: rgb(255 255 255);
 }
 
 .welcome-pill:hover {
+  background-color: rgb(241 245 249);
+}
+
+/* Mobile-first single-column suggestion grid (AC3): one column at 360px
+   with no media query needed; 2/3-col steps below widen the same grid. */
+.suggestion-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  justify-items: stretch;
+  margin-top: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.suggestion-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid rgb(203 213 225);
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-ink, rgb(15 23 42));
+  background-color: rgb(255 255 255);
+}
+
+.suggestion-card:hover {
   background-color: rgb(241 245 249);
 }
 
@@ -71,6 +117,19 @@
   max-width: 42rem;
   width: 100%;
   padding: 0.5rem 1.5rem;
+}
+
+/* Combined selector wins over the legacy flex rows above: every live
+   suggestion container carries both classes, so both entries share one
+   single-column grid contract at 360px. */
+.quick-pills.suggestion-grid,
+.welcome-pills.suggestion-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  justify-items: stretch;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .message-list {
@@ -92,7 +151,9 @@
   margin: 0.5rem auto;
   max-width: 42rem;
   width: calc(100% - 3rem);
-  border-radius: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-md, 0.75rem);
   padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
   line-height: 1.5rem;
@@ -154,8 +215,9 @@
 
 .message-assistant {
   background-color: rgb(248 250 252);
-  color: rgb(15 23 42);
+  color: var(--color-ink, rgb(15 23 42));
   border: 1px solid rgb(226 232 240);
+  overflow-wrap: anywhere;
 }
 
 .composer {
@@ -166,6 +228,7 @@
   margin: 0 auto;
   max-width: 42rem;
   width: 100%;
+  min-width: 0;
   padding: 0.75rem 1.5rem 1rem;
 }
 
@@ -183,19 +246,19 @@
 }
 
 .composer-input:focus {
-  outline: 2px solid rgb(14 165 233);
+  outline: 2px solid var(--color-brand, rgb(14 165 233));
   outline-offset: 0;
-  border-color: rgb(14 165 233);
+  border-color: var(--color-brand, rgb(14 165 233));
 }
 
 .composer-send {
   flex-shrink: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md, 0.75rem);
   padding: 0.625rem 1.25rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: rgb(255 255 255);
-  background-color: rgb(2 132 199);
+  background-color: var(--color-brand, rgb(2 132 199));
 }
 
 .composer-send:disabled,
@@ -247,7 +310,7 @@ ol.md-list {
 }
 
 .md-link {
-  color: rgb(2 132 199);
+  color: var(--color-brand, rgb(2 132 199));
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
@@ -310,6 +373,7 @@ ol.md-list {
 /* Keyboard users land on pills, links, and copy controls via Tab: keep the
    focused control unmistakable without changing the resting design. */
 .welcome-pill:focus-visible,
+.suggestion-card:focus-visible,
 .composer-send:focus-visible,
 .copy-button:focus-visible,
 .md-source-card:focus-visible,
@@ -418,19 +482,23 @@ ol.md-list {
 
 .md-source-domain {
   font-size: 0.75rem;
-  color: rgb(2 132 199);
+  color: var(--color-brand, rgb(2 132 199));
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 480px) {
   .welcome-pills,
-  .quick-pills {
+  .quick-pills,
+  .suggestion-grid {
     flex-direction: column;
     align-items: stretch;
+    grid-template-columns: 1fr;
   }
 
-  .welcome-pill {
+  .welcome-pill,
+  .suggestion-card {
     width: 100%;
+    max-width: 100%;
     text-align: left;
   }
 
@@ -445,12 +513,29 @@ ol.md-list {
   }
 }
 
+@media (min-width: 40rem) {
+  .suggestion-grid,
+  .quick-pills.suggestion-grid,
+  .welcome-pills.suggestion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .suggestion-grid,
+  .quick-pills.suggestion-grid,
+  .welcome-pills.suggestion-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loading-dots span {
     animation: none;
   }
 
   .welcome-pill,
+  .suggestion-card,
   .copy-button,
   .composer-input,
   .composer-send,
