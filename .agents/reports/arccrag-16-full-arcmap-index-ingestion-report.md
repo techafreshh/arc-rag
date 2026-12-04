@@ -109,7 +109,7 @@ Following the ARCRAG-15 precedent, the user has explicitly deferred Docker build
 git pull origin feature/arccrag-16-full-arcmap-index-ingestion
 
 # 1. Ensure backend/.env has a real OPENROUTER_API_KEY
-grep -q '^OPENROUTER_API_KEY=sk-or-v1-' backend/.env || echo "WARNING: OPENROUTER_API_KEY is not set to a real key"
+grep -q '^OPENROUTER_API_KEY=sk-' backend/.env || echo "WARNING: OPENROUTER_API_KEY is not set to a real key"
 
 # 2. Pre-flight smoke test (5 pages, ~1-2 min for ArcPro + ~1-2 min for ArcMap)
 docker compose up -d qdrant

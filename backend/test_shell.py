@@ -295,6 +295,47 @@ def test_no_committed_keys():
         "no .env file committed",
         not any(e.endswith(".env") or "/.env" in e for e in tracked),
     )
+    # Loose-prefix sweep: even truncated placeholders (sk-or-..., sk-or-v1-)
+    # trip naive committed-key scanners, so none may remain in tracked text.
+    # The detection regex above is exempt: it matches sk-(or|ant|live)- as a
+    # pattern, never the literal sk-or- prefix.
+    loose = re.compile(r"sk-or-|sk-ant-|sk-live-|pk-lf-|sk-lf-")
+    loose_offenders: list[str] = []
+    for entry in tracked:
+        if entry == "backend/test_shell.py":
+            continue
+        path = REPO_ROOT / entry
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        if loose.search(text):
+            loose_offenders.append(entry)
+    _check(
+        "no key-like placeholder prefixes in tracked files",
+        not loose_offenders,
+        ", ".join(loose_offenders),
+    )
+
+
+def test_figure_fallback():
+    print("\n--- Test 9: figure stays usable when the image fails ---")
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        "figure image failure keeps a visible fallback",
+        "md-img-fallback" in markdown and "md-img-fallback" in css,
+    )
+    _check(
+        "figure trigger keeps opening the lightbox on failure",
+        "FigureButton" in markdown and "onOpen(url, alt)" in markdown,
+    )
+    _check(
+        "failed figure image no longer collapses to zero size",
+        'style.display = "none"' not in markdown,
+    )
 
 
 def test():
@@ -306,6 +347,7 @@ def test():
     test_message_contract()
     test_live_transport()
     test_no_committed_keys()
+    test_figure_fallback()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

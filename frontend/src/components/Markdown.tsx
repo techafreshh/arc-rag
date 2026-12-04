@@ -207,6 +207,42 @@ function Lightbox({
   );
 }
 
+function FigureButton({
+  url,
+  alt,
+  onOpen,
+}: {
+  url: string;
+  alt: string;
+  onOpen: (src: string, alt: string) => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <button
+      type="button"
+      className="md-figure-button"
+      aria-label={alt ? `Open image: ${alt}` : "Open image full size"}
+      onClick={() => onOpen(url, alt)}
+    >
+      {failed ? (
+        // Keep the trigger visible and keyboard-focusable when the image
+        // bytes fail to load, so the lightbox stays reachable and the
+        // figure keeps its dimensions instead of collapsing to 0x0.
+        <span className="md-img-fallback">{alt || url}</span>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={url}
+          alt={alt}
+          className="md-img"
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </button>
+  );
+}
+
 function InlineNodes({
   nodes,
   onOpenImage,
@@ -262,25 +298,11 @@ function InlineNodes({
         }
         return (
           <figure key={index} data-testid="figure" className="md-figure">
-            <button
-              type="button"
-              className="md-figure-button"
-              aria-label={
-                node.alt ? `Open image: ${node.alt}` : "Open image full size"
-              }
-              onClick={() => onOpenImage(node.url, node.alt)}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={node.url}
-                alt={node.alt}
-                className="md-img"
-                loading="lazy"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            </button>
+            <FigureButton
+              url={node.url}
+              alt={node.alt}
+              onOpen={onOpenImage}
+            />
             {node.alt && (
               <figcaption className="md-figcaption">{node.alt}</figcaption>
             )}

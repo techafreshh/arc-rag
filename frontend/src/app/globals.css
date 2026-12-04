@@ -311,6 +311,20 @@ ol.md-list {
   border-radius: 0.75rem;
 }
 
+.md-img-fallback {
+  display: block;
+  min-width: 8rem;
+  max-width: 100%;
+  border: 1px dashed rgb(148 163 184);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: rgb(51 65 85);
+  background-color: rgb(241 245 249);
+  overflow-wrap: anywhere;
+}
+
 .md-figcaption {
   margin-top: 0.25rem;
   font-size: 0.75rem;

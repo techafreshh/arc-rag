@@ -39,8 +39,8 @@ Integrated Langfuse LLM observability into the PydanticAI agent using OpenTeleme
 1. **`backend/pyproject.toml`**: Added `"langfuse"` to the dependencies list
 2. **`backend/Dockerfile`**: Added `langfuse` to the pip install block after `cachetools`
 3. **`.env.example`**: Added new `# Langfuse` section with:
-   - `LANGFUSE_PUBLIC_KEY=pk-lf-...`
-   - `LANGFUSE_SECRET_KEY=sk-lf-...`
+   - `LANGFUSE_PUBLIC_KEY=YOUR_LANGFUSE_PUBLIC_KEY`
+   - `LANGFUSE_SECRET_KEY=YOUR_LANGFUSE_SECRET_KEY`
    - `LANGFUSE_BASE_URL=https://your-langfuse-instance.com`
 4. **`backend/src/agent.py`**:
    - Added `from langfuse import get_client` import
@@ -70,8 +70,8 @@ No new tests were written as the changes are primarily configuration and initial
 
 1. Set Langfuse environment variables in `backend/.env`:
    ```
-   LANGFUSE_PUBLIC_KEY=pk-lf-...
-   LANGFUSE_SECRET_KEY=sk-lf-...
+   LANGFUSE_PUBLIC_KEY=YOUR_LANGFUSE_PUBLIC_KEY
+   LANGFUSE_SECRET_KEY=YOUR_LANGFUSE_SECRET_KEY
    LANGFUSE_BASE_URL=https://your-langfuse-instance.com
    ```
 
