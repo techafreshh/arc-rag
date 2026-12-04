@@ -5,7 +5,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir \
-    "pydantic-ai[openrouter]" \
+    "pydantic-ai[ag-ui,openrouter]==1.104.0" \
     fastapi \
     uvicorn \
     httpx \

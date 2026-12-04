@@ -3,7 +3,7 @@ name = "arcrag-backend"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "pydantic-ai",
+    "pydantic-ai[ag-ui,openrouter]==1.104.0",
     "fastapi",
     "uvicorn",
     "httpx",
@@ -11,6 +11,7 @@ dependencies = [
     "qdrant-client",
     "python-dotenv",
     "langfuse",
+    "cachetools",
 ]
 
 [build-system]
