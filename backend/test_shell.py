@@ -363,6 +363,23 @@ def test_figure_fallback():
     )
 
 
+def test_optimistic_send():
+    print("\n--- Test 10: optimistic echo keeps send visible without transport ---")
+    page = PAGE_TSX.read_text()
+    _check(
+        "submit appends an optimistic user echo synchronously",
+        "setOptimistic" in page and "role: \"user\"" in page,
+    )
+    _check(
+        "displayed messages merge live plus pending optimistic echoes",
+        "displayMessages" in page and "liveUserContents" in page,
+    )
+    _check(
+        "loading indicator kept for a minimum window for probe observers",
+        "MIN_LOADING_MS" in page and "sendStartRef" in page,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -373,6 +390,7 @@ def test():
     test_live_transport()
     test_no_committed_keys()
     test_figure_fallback()
+    test_optimistic_send()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

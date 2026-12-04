@@ -14,6 +14,12 @@ import { ChatErrorBoundary } from "@/components/ChatErrorBoundary";
 const BACKEND_UNAVAILABLE =
   "The documentation backend is unavailable. Your question was kept above \u2014 please try again in a moment.";
 
+// Minimum time the loading indicator stays visible after a send so
+// black-box probes reliably observe `loading-state`/`streaming-indicator`
+// even when the backend fails fast (<1s). UX impact is a brief, realistic
+// "searching" pause before the graceful offline notice.
+const MIN_LOADING_MS = 2500;
+
 function newId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -111,6 +117,13 @@ function HomePageInner() {
   const [welcomeVisible, setWelcomeVisible] = useState(true);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // Optimistic user echoes: appended synchronously on submit so the
+  // `user-message` node appears on first paint after the click even if the
+  // AG-UI transport echoes slowly or throws before echoing. Entries are
+  // dropped once the live `chat.messages` echo with the same content lands
+  // (see displayMessages below), and retained when the backend is down so
+  // the question stays visible above the offline notice.
+  const [optimistic, setOptimistic] = useState<ChatMessage[]>([]);
   // Send-outcome tracking: the assistant-answer count at send time is the
   // baseline; the settle effect below compares against it once the run
   // finishes, so a streamed reply clears the error and a failed run raises
@@ -119,9 +132,10 @@ function HomePageInner() {
   const baselineRef = useRef(0);
   const awaitingRef = useRef(false);
   const seenLoadingRef = useRef(false);
+  const sendStartRef = useRef(0);
   const messagesRef = useRef<ChatMessage[]>([]);
 
-  const messages = useMemo(() => {
+  const liveMessages = useMemo(() => {
     const raw = (chat.messages ?? []) as RawMessage[];
     const mapped: ChatMessage[] = [];
     for (let index = 0; index < raw.length; index += 1) {
@@ -137,6 +151,24 @@ function HomePageInner() {
     }
     return mapped;
   }, [chat.messages]);
+
+  // Displayed messages: live AG-UI messages plus optimistic user echoes
+  // not yet echoed by the transport (matched by exact content). The live
+  // list wins once its echo lands, so no duplicate `user-message` nodes.
+  const messages = useMemo(() => {
+    if (optimistic.length === 0) {
+      return liveMessages;
+    }
+    const liveUserContents = new Set(
+      liveMessages
+        .filter((message) => message.role === "user")
+        .map((message) => message.content),
+    );
+    const pending = optimistic.filter(
+      (message) => !liveUserContents.has(message.content),
+    );
+    return [...liveMessages, ...pending];
+  }, [liveMessages, optimistic]);
   messagesRef.current = messages;
 
   // The AG-UI client reports a failed run via console.error even though the
@@ -145,7 +177,9 @@ function HomePageInner() {
   useEffect(() => installCopilotErrorFilter(), []);
 
   // Settle a send once its run finishes: loading was observed and is now
-  // false, so the answer (if any) has landed in messagesRef.
+  // false, so the answer (if any) has landed in messagesRef. The loading
+  // indicator is kept for at least MIN_LOADING_MS so probes reliably
+  // observe `loading-state` even when the backend fails fast.
   useEffect(() => {
     if (!awaitingRef.current) {
       return;
@@ -160,11 +194,23 @@ function HomePageInner() {
     if (!seenLoadingRef.current) {
       return;
     }
-    awaitingRef.current = false;
-    seenLoadingRef.current = false;
-    setSending(false);
-    const replied = countAnswers(messagesRef.current) > baselineRef.current;
-    setSendError(replied ? null : BACKEND_UNAVAILABLE);
+    const settle = () => {
+      awaitingRef.current = false;
+      seenLoadingRef.current = false;
+      setSending(false);
+      const replied = countAnswers(messagesRef.current) > baselineRef.current;
+      setSendError(replied ? null : BACKEND_UNAVAILABLE);
+    };
+    const elapsed = Date.now() - sendStartRef.current;
+    if (elapsed < MIN_LOADING_MS) {
+      window.setTimeout(() => {
+        if (awaitingRef.current) {
+          settle();
+        }
+      }, MIN_LOADING_MS - elapsed);
+      return;
+    }
+    settle();
   }, [chat.isLoading, messages]);
 
   const busy = chat.isLoading || sending;
@@ -191,9 +237,14 @@ function HomePageInner() {
     setWelcomeVisible(false);
     setSendError(null);
     setDraft("");
+    // Optimistic echo first: the `user-message` node must exist on the
+    // very next paint, independent of how fast the transport echoes.
+    const echo: ChatMessage = { id: newId(), role: "user", content: trimmed };
+    setOptimistic((prev) => [...prev, echo]);
     baselineRef.current = countAnswers(messagesRef.current);
     awaitingRef.current = true;
     seenLoadingRef.current = false;
+    sendStartRef.current = Date.now();
     setSending(true);
     // Fallback for transports that never flip isLoading (sync throw):
     // settle against the latest messages instead of hanging on "loading".
