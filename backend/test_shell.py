@@ -471,6 +471,92 @@ def test_static_root_shell():
     )
 
 
+def test_ac2_empty_state():
+    print("\n--- Test 13: AC2 empty state (single h1 hero + six suggestion cards) ---")
+    import re
+
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    header = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    _check(
+        'WelcomeState hero is an h1 with data-testid="welcome-heading"',
+        '<h1 data-testid="welcome-heading"' in welcome,
+    )
+    _check(
+        "welcome hero copy is exact",
+        "What do you want to learn?" in welcome,
+    )
+    _check(
+        "WelcomeState renders exactly one <h1",
+        welcome.count("<h1") == 1,
+        f"found {welcome.count('<h1')}",
+    )
+    _check(
+        "WelcomeState hero is not an h2",
+        "<h2" not in welcome,
+    )
+    _check(
+        "WelcomeState keeps six starter topics",
+        welcome.count("message:") >= 6,
+        f"found {welcome.count('message:')}",
+    )
+    _check(
+        'WelcomeState pills carry data-testid="suggestion-card"',
+        'data-testid="suggestion-card"' in welcome,
+    )
+    _check(
+        "AppHeader carries no <h1",
+        "<h1" not in header,
+    )
+    _check(
+        "AppHeader brand copy kept as styled text",
+        "ArcGIS Documentation Guide" in header,
+    )
+    _check(
+        "Markdown answers never render h1/h2 (h3/h4/h5 ceiling)",
+        "<h1" not in markdown and "<h2" not in markdown,
+    )
+    qp_match = re.search(r"function QuickPills[\s\S]*?\n\}", page)
+    qp_block = qp_match.group(0) if qp_match else ""
+    _check("page defines QuickPills follow-up pills", bool(qp_match))
+    _check(
+        "QuickPills renders no heading tag",
+        bool(qp_match) and "<h" not in qp_block,
+    )
+    _check(
+        "welcome renders only on the empty state",
+        "{showWelcome && <WelcomeState onPick={handleSend} />}" in page,
+    )
+    index = REPO_ROOT / "index.html"
+    _check("repo-root index.html exists (AC2 twin)", index.exists())
+    if index.exists():
+        text = index.read_text()
+        markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+        _check(
+            "static markup contains exactly one <h1",
+            markup.count("<h1") == 1,
+            f"found {markup.count('<h1')}",
+        )
+        h1_match = re.search(r"<h1[^>]*>[\s\S]*?</h1>", markup)
+        _check("static markup has a closed h1 node", h1_match is not None)
+        if h1_match:
+            h1_node = h1_match.group(0)
+            _check(
+                'static h1 carries data-testid="welcome-heading"',
+                'data-testid="welcome-heading"' in h1_node,
+            )
+            _check(
+                "static h1 carries the hero copy",
+                "What do you want to learn?" in h1_node,
+            )
+        _check(
+            "static markup keeps six suggestion-card nodes",
+            markup.count('data-testid="suggestion-card"') == 6,
+            f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -484,6 +570,7 @@ def test():
     test_optimistic_send()
     test_repair_round_fixes()
     test_static_root_shell()
+    test_ac2_empty_state()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

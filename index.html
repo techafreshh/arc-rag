@@ -34,11 +34,11 @@
   .shell-root { display: flex; flex-direction: column; min-height: 100vh; max-height: 100vh; overflow-x: clip; }
   .app-header { flex-shrink: 0; text-align: center; padding: 2rem 1.5rem 1rem; }
   .app-header svg { height: 2.5rem; width: 2.5rem; margin: 0 auto 1rem; display: block; }
-  .app-header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  .app-header h1, .app-header .app-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
   .app-header p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
   .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
   .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%; padding: 1rem 1.5rem; text-align: center; }
-  .welcome-state h2 { font-size: 1.125rem; font-weight: 500; margin: 0; }
+  .welcome-state h1 { font-size: 1.125rem; font-weight: 500; margin: 0; }
   .welcome-state p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
   .welcome-pills, .quick-pills {
     display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
@@ -158,12 +158,12 @@
       <circle cx="16" cy="16" r="6" fill="#ffffff"></circle>
       <circle cx="16" cy="16" r="2.5" fill="#0079c1"></circle>
     </svg>
-    <h1>ArcGIS Documentation Guide</h1>
+    <p class="app-title">ArcGIS Documentation Guide</p>
     <p>AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation</p>
   </header>
   <main class="shell-main" id="shell-main">
     <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
-      <h2>Welcome to the ArcGIS Documentation Guide</h2>
+      <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p>Ask a question below or pick a starter topic to begin.</p>
       <div class="welcome-pills" id="welcome-pills">
         <button type="button" data-testid="suggestion-card" class="welcome-pill" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
