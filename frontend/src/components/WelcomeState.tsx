@@ -49,13 +49,13 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p className="text-sm text-slate-500 mt-1">
         Ask a question below or pick a starter topic to begin.
       </p>
-      <div className="welcome-pills">
+      <div className="welcome-pills suggestion-grid">
         {suggestions.map((suggestion) => (
           <button
             key={suggestion.title}
             type="button"
             data-testid="suggestion-card"
-            className="welcome-pill"
+            className="welcome-pill suggestion-card"
             onClick={() => onPick(suggestion.message)}
           >
             {suggestion.title}

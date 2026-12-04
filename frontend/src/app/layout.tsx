@@ -6,6 +6,11 @@ export const metadata = {
   description: "AI-powered chat for ArcGIS Pro and ArcMap documentation",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
