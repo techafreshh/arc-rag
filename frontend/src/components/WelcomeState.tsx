@@ -1,0 +1,66 @@
+"use client";
+
+export interface Suggestion {
+  title: string;
+  message: string;
+}
+
+export const DEFAULT_SUGGESTIONS: Suggestion[] = [
+  {
+    title: "Buffer in ArcGIS Pro",
+    message: "How do I create a buffer in ArcGIS Pro?",
+  },
+  {
+    title: "Geodatabase basics",
+    message: "What is a geodatabase?",
+  },
+  {
+    title: "Export map to PDF",
+    message: "How to export a map to PDF?",
+  },
+  {
+    title: "Georeference in ArcMap",
+    message: "How do I georeference in ArcMap?",
+  },
+  {
+    title: "Clip vs Intersect",
+    message: "What's the difference between Clip and Intersect?",
+  },
+  {
+    title: "ArcPy batch processing",
+    message: "How to use ArcPy for batch processing?",
+  },
+];
+
+export interface WelcomeStateProps {
+  suggestions?: Suggestion[];
+  onPick: (message: string) => void;
+}
+
+export const WelcomeState: React.FC<WelcomeStateProps> = ({
+  suggestions = DEFAULT_SUGGESTIONS,
+  onPick,
+}) => {
+  return (
+    <section data-testid="welcome-state" className="welcome-state">
+      <h2 className="text-lg font-medium">
+        Welcome to the ArcGIS Documentation Guide
+      </h2>
+      <p className="text-sm text-slate-500 mt-1">
+        Ask a question below or pick a starter topic to begin.
+      </p>
+      <div className="welcome-pills">
+        {suggestions.map((suggestion) => (
+          <button
+            key={suggestion.title}
+            type="button"
+            className="welcome-pill"
+            onClick={() => onPick(suggestion.message)}
+          >
+            {suggestion.title}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+};

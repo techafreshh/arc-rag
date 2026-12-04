@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+
+export interface ComposerProps {
+  onSend: (text: string) => void;
+  value?: string;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+}
+
+export const Composer: React.FC<ComposerProps> = ({
+  onSend,
+  value,
+  onChange,
+  placeholder = "Ask about ArcGIS Pro or ArcMap\u2026",
+}) => {
+  const [internal, setInternal] = useState("");
+  const controlled = value !== undefined;
+  const current = controlled ? (value as string) : internal;
+  const setCurrent = (next: string) => {
+    if (controlled) {
+      onChange?.(next);
+    } else {
+      setInternal(next);
+    }
+  };
+  const trimmed = current.trim();
+
+  const submit = () => {
+    if (!trimmed) {
+      return;
+    }
+    onSend(trimmed);
+    setCurrent("");
+  };
+
+  return (
+    <form
+      data-testid="composer"
+      className="composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <textarea
+        className="composer-input"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            submit();
+          }
+        }}
+        placeholder={placeholder}
+        aria-label="Message"
+        rows={2}
+      />
+      <button
+        type="submit"
+        className="composer-send"
+        disabled={!trimmed}
+      >
+        Send
+      </button>
+    </form>
+  );
+};
