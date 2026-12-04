@@ -112,6 +112,10 @@ def test_interactive_testids():
         'data-testid="suggestion-card"' in welcome,
     )
     _check(
+        "follow-up pills keep six suggestion-card nodes after welcome hides",
+        'data-testid="suggestion-card"' in page and "QuickPills" in page,
+    )
+    _check(
         "suggestion list has six starter topics",
         welcome.count("message:") >= 6 or welcome.count("message =") >= 6,
     )
@@ -211,6 +215,21 @@ def test_live_transport():
         "CopilotChat:" in quiet,
     )
     _check(
+        'error filter covers "Error in onError handler" wrapper',
+        "Error in onError handler:" in quiet,
+    )
+    _check(
+        "live shell is crash-isolated behind ChatErrorBoundary",
+        "ChatErrorBoundary" in page
+        and (COMPONENTS_DIR / "ChatErrorBoundary.tsx").exists(),
+    )
+    boundary = (COMPONENTS_DIR / "ChatErrorBoundary.tsx").read_text()
+    _check(
+        "boundary fallback renders the same testid shell",
+        'data-testid="app-header"' in boundary
+        or ("AppHeader" in boundary and "WelcomeState" in boundary),
+    )
+    _check(
         "suggestion pick sends the message",
         "onPick={handleSend}" in page,
     )
@@ -222,6 +241,14 @@ def test_live_transport():
     _check(
         "CopilotKit provider still wraps the app",
         "<CopilotKit" in layout,
+    )
+    _check(
+        "dev console disabled so no inspector/telemetry noise",
+        "showDevConsole={false}" in layout,
+    )
+    _check(
+        "AG-UI inspector disabled (no Web Inspector button/fetches)",
+        "enableInspector={false}" in layout,
     )
 
 

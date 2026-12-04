@@ -61,6 +61,18 @@
   background-color: rgb(241 245 249);
 }
 
+.quick-pills {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0 auto;
+  max-width: 42rem;
+  width: 100%;
+  padding: 0.5rem 1.5rem;
+}
+
 .message-list {
   width: 100%;
   min-width: 0;
@@ -378,7 +390,8 @@ ol.md-list {
 }
 
 @media (max-width: 480px) {
-  .welcome-pills {
+  .welcome-pills,
+  .quick-pills {
     flex-direction: column;
     align-items: stretch;
   }

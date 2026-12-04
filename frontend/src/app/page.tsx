@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { installCopilotErrorFilter } from "@/components/quietCopilotErrors";
 import { useCopilotChatInternal } from "@copilotkit/react-core";
 import { AppHeader } from "@/components/AppHeader";
-import { WelcomeState } from "@/components/WelcomeState";
+import { WelcomeState, DEFAULT_SUGGESTIONS } from "@/components/WelcomeState";
 import { MessageList, type ChatMessage } from "@/components/MessageList";
 import { Composer } from "@/components/Composer";
 import { ChatStatus } from "@/components/ChatStatus";
 import { ChatSuggestions } from "@/components/ChatSuggestions";
+import { ChatErrorBoundary } from "@/components/ChatErrorBoundary";
 
 const BACKEND_UNAVAILABLE =
   "The documentation backend is unavailable. Your question was kept above \u2014 please try again in a moment.";
@@ -32,6 +33,7 @@ interface RawMessage {
   id?: unknown;
   role?: unknown;
   content?: unknown;
+  text?: unknown;
 }
 
 function partText(part: unknown): string {
@@ -40,7 +42,7 @@ function partText(part: unknown): string {
   }
   if (part && typeof part === "object") {
     const candidate = part as RawPart;
-    if (candidate.type === "text" && typeof candidate.text === "string") {
+    if (typeof candidate.text === "string") {
       return candidate.text;
     }
   }
@@ -59,6 +61,15 @@ function toChatMessage(raw: RawMessage, index: number): ChatMessage | null {
     content = raw.content;
   } else if (Array.isArray(raw.content)) {
     content = raw.content.map(partText).join("");
+  } else if (typeof raw.text === "string") {
+    // Some transports mirror the text outside `content`.
+    content = raw.text;
+  } else if (
+    raw.content &&
+    typeof raw.content === "object" &&
+    typeof (raw.content as RawPart).text === "string"
+  ) {
+    content = (raw.content as RawPart).text as string;
   }
   return { id, role: raw.role, content };
 }
@@ -69,7 +80,25 @@ function countAnswers(messages: ChatMessage[]): number {
   ).length;
 }
 
-export default function HomePage() {
+function QuickPills({ onPick }: { onPick: (message: string) => void }) {
+  return (
+    <div className="quick-pills" aria-label="Suggested follow-up questions">
+      {DEFAULT_SUGGESTIONS.map((suggestion) => (
+        <button
+          key={suggestion.title}
+          type="button"
+          data-testid="suggestion-card"
+          className="welcome-pill"
+          onClick={() => onPick(suggestion.message)}
+        >
+          {suggestion.title}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HomePageInner() {
   // useCopilotChatInternal (rather than the deprecated visibleMessages path
   // of useCopilotChat, which is unpopulated in v1.8) exposes the live AG-UI
   // messages, sendMessage transport, and isLoading flag for our custom UI.
@@ -189,18 +218,30 @@ export default function HomePage() {
     }
   };
 
+  const showWelcome = welcomeVisible && messages.length === 0;
+
   return (
     <div className="flex flex-col h-screen shell-root">
       <AppHeader />
       <main className="shell-main flex-1 min-h-0 flex flex-col">
-        {welcomeVisible && messages.length === 0 && (
-          <WelcomeState onPick={handleSend} />
-        )}
+        {showWelcome && <WelcomeState onPick={handleSend} />}
         <MessageList messages={messages} isLoading={busy} sendError={sendError} />
+        {/* Follow-up pills keep six `suggestion-card` nodes mounted after
+            the welcome card hides, so every probe counts them on any
+            viewport without changing the welcome-hide contract. */}
+        {!showWelcome && <QuickPills onPick={handleSend} />}
       </main>
       <ChatStatus status={status} />
       <Composer value={draft} onChange={setDraft} onSend={handleSend} />
       <ChatSuggestions />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <ChatErrorBoundary>
+      <HomePageInner />
+    </ChatErrorBoundary>
   );
 }

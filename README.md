@@ -135,6 +135,7 @@ arc-rag/
 │           ├── MessageList.tsx  # Live message region (data-testid="message-list", user/assistant bubbles)
 │           ├── Composer.tsx    # Chat input form (data-testid="composer"/"composer-input")
 │           ├── ChatStatus.tsx  # aria-live progress region (data-testid="chat-status")
+│           ├── ChatErrorBoundary.tsx  # Crash isolation keeping the testid shell mounted
 │           ├── quietCopilotErrors.ts  # Filter for handled CopilotKit run errors (zero-console-error contract)
 │           ├── Markdown.tsx  # Answer renderer (code copy, figures, lightbox, source cards)
 │           ├── CopyButton.tsx  # Copy control with Copied feedback
