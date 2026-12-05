@@ -320,7 +320,15 @@ function HomePageInner() {
       return;
     }
     try {
-      (chat as { stopGeneration?: () => void }).stopGeneration?.();
+      // Defensive two-alias cancel: the transport exposes `stopGeneration`
+      // in v1.8 while some transports alias it as `stop`. Calling both
+      // (when present) guarantees the click actually stops the stream.
+      const transport = chat as unknown as {
+        stopGeneration?: () => void;
+        stop?: () => void;
+      };
+      transport.stopGeneration?.();
+      transport.stop?.();
     } catch {
       // Local settle below is sufficient; never surface a cancel error.
     }
@@ -386,7 +394,15 @@ function HomePageInner() {
   // awaitingRef is cleared, so no new timer bookkeeping is needed.
   const handleStop = () => {
     try {
-      (chat as { stopGeneration?: () => void }).stopGeneration?.();
+      // Defensive two-alias cancel (mirrors forceSettle): stop the
+      // transport via `stopGeneration` when present, then the `stop`
+      // alias when present, so either transport name stops the stream.
+      const transport = chat as unknown as {
+        stopGeneration?: () => void;
+        stop?: () => void;
+      };
+      transport.stopGeneration?.();
+      transport.stop?.();
     } catch {
       // Local settle below is sufficient; never surface a cancel error.
     }
