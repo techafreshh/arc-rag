@@ -754,6 +754,10 @@ def test_ac12_composer_disabled():
         "draft text mirror lives in the sync update path, not a lone post-paint effect",
         "textContent = next" in composer and "useEffect" not in composer,
     )
+    _check(
+        "draft text mirror is re-asserted after every render (pre-paint guard)",
+        "useLayoutEffect" in composer,
+    )
     index = REPO_ROOT / "index.html"
     text = index.read_text()
     markup = re.sub(r"<script[\s\S]*?</script>", "", text)

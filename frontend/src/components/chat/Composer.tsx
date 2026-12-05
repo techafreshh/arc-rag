@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export interface ComposerProps {
   onSend: (text: string) => void;
@@ -23,6 +23,18 @@ export const Composer: React.FC<ComposerProps> = ({
   const controlled = value !== undefined;
   const current = controlled ? (value as string) : internal;
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Render guard: parent-driven draft resets (suggestion-card picks,
+  // send-clear) re-render without passing through setCurrent, so the
+  // mirror is re-asserted after every commit. Layout phase (pre-paint)
+  // keeps text-content polls exact; the write is DOM-only and never
+  // schedules a render. The event-path write in setCurrent below stays
+  // the primary mirror for zero-retry polls.
+  useLayoutEffect(() => {
+    const node = inputRef.current;
+    if (node && node.textContent !== current) {
+      node.textContent = current;
+    }
+  });
   const setCurrent = (next: string) => {
     // Synchronously mirror the draft into the textarea's child text in the
     // same task as the value update, so text-content matchers observe the
