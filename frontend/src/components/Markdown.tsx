@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
 
 export interface SourceLink {
@@ -214,6 +214,12 @@ function Lightbox({
   alt: string;
   onClose: () => void;
 }) {
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  // Move focus into the dialog on open so keyboard users land on the
+  // close control; the opener restores focus on close (see openImage).
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -239,6 +245,7 @@ function Lightbox({
         onClick={(event) => event.stopPropagation()}
       >
         <button
+          ref={closeRef}
           type="button"
           data-testid="lightbox-close"
           className="md-lightbox-close"
@@ -261,7 +268,7 @@ function FigureButton({
 }: {
   url: string;
   alt: string;
-  onOpen: (src: string, alt: string) => void;
+  onOpen: (src: string, alt: string, trigger: HTMLElement) => void;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -269,7 +276,7 @@ function FigureButton({
       type="button"
       className="md-figure-button"
       aria-label={alt ? `Open image: ${alt}` : "Open image full size"}
-      onClick={() => onOpen(url, alt)}
+      onClick={(event) => onOpen(url, alt, event.currentTarget)}
     >
       {failed ? (
         // Keep the trigger visible and keyboard-focusable when the image
@@ -295,7 +302,7 @@ function InlineNodes({
   onOpenImage,
 }: {
   nodes: InlineNode[];
-  onOpenImage: (src: string, alt: string) => void;
+  onOpenImage: (src: string, alt: string, trigger: HTMLElement) => void;
 }) {
   return (
     <>
@@ -369,8 +376,25 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(
     null,
   );
+  // The figure button that opened the dialog: focus returns here on close
+  // (Esc, backdrop, or close button) so keyboard users keep their place.
+  // The opener is captured from the click event (event.currentTarget),
+  // never from document.activeElement inside the dialog, which is stale
+  // by mount time.
+  const openerRef = useRef<HTMLElement | null>(null);
   const { prose, sources } = extractSources(content);
-  const openImage = (src: string, alt: string) => setLightbox({ src, alt });
+  const openImage = (src: string, alt: string, trigger: HTMLElement) => {
+    openerRef.current = trigger;
+    setLightbox({ src, alt });
+  };
+  const closeLightbox = () => {
+    setLightbox(null);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && opener.isConnected) {
+      opener.focus();
+    }
+  };
 
   const blocks = parseBlocks(prose, openImage);
   return (
@@ -402,7 +426,7 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
         <Lightbox
           src={lightbox.src}
           alt={lightbox.alt}
-          onClose={() => setLightbox(null)}
+          onClose={closeLightbox}
         />
       )}
     </div>
@@ -411,7 +435,7 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
 
 function parseBlocks(
   prose: string,
-  onOpenImage: (src: string, alt: string) => void,
+  onOpenImage: (src: string, alt: string, trigger: HTMLElement) => void,
 ): Block[] {
   const lines = prose.split("\n");
   const blocks: Block[] = [];
