@@ -1,0 +1,126 @@
+import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
+
+// AC11: markdown images render as a figure with a caption, the thumbnail
+// is a button that opens the image-lightbox dialog, and both the close
+// button and Esc close it with focus returning to the opener.
+//
+// Hook vocabulary is anchored to this checkout only (see
+// playwright.config.ts header): composer, composer-input, send-button,
+// message-assistant, figure, md-figcaption, image-lightbox, lightbox,
+// lightbox-close, chat-status. Figure/lightbox classes mirror
+// frontend/src/components/Markdown.tsx: md-figure-button, md-img,
+// md-img-fallback.
+
+const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
+
+async function collectConsoleErrors(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error') {
+      errors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err: Error) => {
+    errors.push(String(err));
+  });
+  return errors;
+}
+
+async function askBufferQuestion(page: Page) {
+  await page.goto('/');
+  await expect(page.getByTestId('composer')).toBeVisible();
+  await expect(page.getByTestId('composer-input')).toBeVisible();
+
+  await page.getByTestId('composer-input').fill(QUESTION);
+  await page.getByTestId('send-button').click();
+}
+
+async function expectOpenerFocus(page: Page, figureButtonLabel: string) {
+  const focused = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      tag: active ? active.tagName : null,
+      label: active ? active.getAttribute('aria-label') : null,
+    };
+  });
+  expect(focused.tag).toBe('BUTTON');
+  expect(focused.label).toBe(figureButtonLabel);
+}
+
+async function proveFigureLightbox(page: Page, errors: string[]) {
+  const assistant = page.getByTestId('message-assistant').first();
+  await expect(assistant).toBeVisible({ timeout: 30_000 });
+  await expect(assistant).toContainText('illustrative example');
+
+  // Figure with a caption renders inside the settled bubble.
+  const figure = assistant.getByTestId('figure').first();
+  await expect(figure).toBeAttached();
+  await expect(figure.getByRole('button').first()).toBeVisible();
+  await expect(figure.locator('figcaption').first()).toContainText(
+    'Buffer diagram',
+  );
+
+  const opener = figure.getByRole('button').first();
+  const openerLabel = await opener.getAttribute('aria-label');
+  expect(openerLabel).toMatch(/Open image/);
+
+  // Open via the thumbnail button: the dialog mounts with focus inside.
+  await opener.click();
+  const lightbox = page.getByTestId('image-lightbox');
+  await expect(lightbox).toBeVisible();
+  await expect(page.getByTestId('lightbox')).toBeVisible();
+  const closeButton = page.getByTestId('lightbox-close');
+  await expect(closeButton).toBeVisible();
+  await expect(closeButton).toHaveText('×');
+  await expect(closeButton).toBeFocused();
+
+  // Esc closes and focus returns to the opener.
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toHaveCount(0);
+  await expectOpenerFocus(page, openerLabel ?? '');
+
+  // Open again, close via the close button: same focus return.
+  await opener.click();
+  await expect(lightbox).toBeVisible();
+  await expect(page.getByTestId('lightbox-close')).toBeFocused();
+  await page.getByTestId('lightbox-close').click();
+  await expect(lightbox).toHaveCount(0);
+  await expectOpenerFocus(page, openerLabel ?? '');
+
+  expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
+}
+
+test.describe('AC11 markdown images in figure with lightbox', () => {
+  test('static twin: figure caption, button opens lightbox, Esc/close return focus', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'static-twin',
+      'static-twin project only',
+    );
+    const errors = await collectConsoleErrors(page);
+
+    await askBufferQuestion(page);
+
+    await proveFigureLightbox(page, errors);
+  });
+
+  test('nextjs live shell: figure caption, button opens lightbox, Esc/close return focus', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'nextjs-live',
+      'nextjs-live project only',
+    );
+    const errors = await collectConsoleErrors(page);
+
+    await askBufferQuestion(page);
+
+    // Settle: the loading branch unmounts once the offline example lands.
+    await expect(page.getByTestId('loading-state')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+
+    await proveFigureLightbox(page, errors);
+  });
+});
