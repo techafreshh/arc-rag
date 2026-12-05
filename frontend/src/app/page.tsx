@@ -115,11 +115,12 @@ function answerFor(question: string): string {
   return isKnownTopic(question) ? offlineAnswer(question) : noResultsAnswer(question);
 }
 
-// AC15 fetch-failure banner copy: the live fetch failed but the
-// conversation stays visible. Rendered by MessageList as `error-banner`
-// with a `retry-button`; mirrored verbatim by the static twin.
+// AC15 fetch-failure banner copy: PRD 7.13 / 11 requires
+// `Something went wrong while answering. Try again.` Rendered by
+// MessageList as `error-banner` with a `retry-button`; mirrored verbatim
+// by the static twin.
 const FETCH_FAILURE_MESSAGE =
-  "Couldn't load the answer \u2014 the documentation fetch failed. Your conversation is preserved.";
+  "Something went wrong while answering. Try again.";
 
 function newId(): string {
   if (

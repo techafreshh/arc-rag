@@ -52,7 +52,7 @@ test.describe('AC15 fetch-failure error-banner with Retry', () => {
     const banner = page.getByTestId('error-banner');
     await expect(banner).toBeVisible({ timeout: 15_000 });
     await expect(banner).toHaveAttribute('role', 'alert');
-    await expect(banner).toContainText(/documentation fetch failed/i);
+    await expect(banner).toContainText(/Something went wrong while answering\. Try again/i);
     const retry = page.getByTestId('retry-button');
     await expect(retry).toBeVisible();
     await expect(retry).toHaveText('Retry');
@@ -127,7 +127,7 @@ test.describe('AC15 fetch-failure error-banner with Retry', () => {
     const banner = page.getByTestId('error-banner');
     await expect(banner).toBeVisible({ timeout: 60_000 });
     await expect(banner).toHaveAttribute('role', 'alert');
-    await expect(banner).toContainText(/documentation fetch failed/i);
+    await expect(banner).toContainText(/Something went wrong while answering\. Try again/i);
     const retry = page.getByTestId('retry-button');
     await expect(retry).toBeVisible();
     await expect(retry).toHaveText('Retry');
