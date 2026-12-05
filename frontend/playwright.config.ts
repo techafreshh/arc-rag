@@ -19,7 +19,7 @@ import { defineConfig, devices } from '@playwright/test';
 // present-then-absent sequence this spec proves, and copy-answer carries
 // the AC8 click-to-Copied proof; send-button /
 // message-user / welcome-subline / composer-hint / header-wordmark /
-// header-tag / header-docs-link / image-lightbox are the shared shell
+// header-source-tag / header-tag / header-docs-link / image-lightbox are the shared shell
 // vocabulary the black-box suite
 // queries, so both shells expose them verbatim. composer-hint carries the
 // AC12 `Enter to send` copy next to the composer.
