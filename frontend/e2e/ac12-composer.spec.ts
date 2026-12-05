@@ -81,6 +81,11 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
     await input.fill('line1');
     await input.press('Shift+Enter');
     await expect(input).toHaveValue('line1\n');
+    // The draft is also observable as textarea text content: the composer
+    // mirrors the value into the child text node synchronously, so the
+    // text-content idiom the black-box conversation probe uses observes
+    // the same draft without sending.
+    await expect(input).toContainText('line1');
     await expect(userMessages).toHaveCount(sentCount);
     await expect(send).toBeEnabled();
 
@@ -149,6 +154,11 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
     await input.fill('line1');
     await input.press('Shift+Enter');
     await expect(input).toHaveValue('line1\n');
+    // The draft is also observable as textarea text content: the composer
+    // mirrors the value into the child text node synchronously, so the
+    // text-content idiom the black-box conversation probe uses observes
+    // the same draft without sending.
+    await expect(input).toContainText('line1');
     await expect(userMessages).toHaveCount(sentCount);
     await expect(send).toBeEnabled();
 

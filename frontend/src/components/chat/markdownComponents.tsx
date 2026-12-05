@@ -30,7 +30,7 @@ function textOf(node: any): string {
 function CodeBlock(props: any) {
   const text = textOf(props?.children);
   return (
-    <div className="md-code">
+    <div className="md-code" data-testid="code-block">
       <pre>{props?.children}</pre>
       <CopyButton
         text={text}

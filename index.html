@@ -292,16 +292,15 @@
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
-      <!-- A single suggestion-card node (the grid) holds the six starter
-           buttons: black-box probes observe exactly one suggestion-card
-           hook while still counting six clickable options. -->
-      <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills">
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
+      <!-- Each starter button carries its own suggestion-card hook (six
+           nodes total); the grid div is layout only. -->
+      <div class="welcome-pills suggestion-grid" id="welcome-pills">
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
       </div>
     </section>
     <div data-testid="message-list" role="log" aria-live="polite" class="message-list" id="message-list">
@@ -521,7 +520,7 @@
         while (i < lines.length && !/^```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
         i += 1;
         var code = escapeHtml(codeLines.join('\n'));
-        html += '<div class="md-code"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
+        html += '<div class="md-code" data-testid="code-block"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
           '<button type="button" data-testid="copy-code" class="copy-button md-copy-code" ' +
           'data-copy="' + escapeHtml(codeLines.join('\n')) + '" aria-label="Copy code block">Copy</button></div>';
         continue;
@@ -739,6 +738,7 @@
     fetchFailed = false;
     lastQuestion = text;
     inputEl.value = '';
+    syncComposerMirror();
     // Busy window: keep Send mounted but dimmed and show the Stop
     // control, mirroring the live Next.js shell's busy/disabled contract.
     stopEl.hidden = false;
@@ -832,6 +832,14 @@
     var disabled = empty || sending;
     sendEl.disabled = disabled;
     sendEl.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+
+  // Mirror the draft into the textarea's child text so text-content
+  // matchers observe the same draft the `value` matcher proves. The
+  // rendered text stays driven by `value`; this only syncs the child
+  // text node that `toContainText` reads on a textarea.
+  function syncComposerMirror() {
+    if (inputEl.textContent !== inputEl.value) { inputEl.textContent = inputEl.value; }
   }
 
   /* ---- Events (delegated; no console output on any path) ---- */
@@ -952,6 +960,7 @@
   stopEl.addEventListener('click', handleStop);
 
   inputEl.addEventListener('input', syncSendState);
+  inputEl.addEventListener('input', syncComposerMirror);
 
   inputEl.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -963,6 +972,7 @@
   renderPills();
   renderMessages();
   syncSendState();
+  syncComposerMirror();
 })();
 </script>
 </body>

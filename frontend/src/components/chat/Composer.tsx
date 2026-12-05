@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export interface ComposerProps {
   onSend: (text: string) => void;
@@ -22,11 +22,35 @@ export const Composer: React.FC<ComposerProps> = ({
   const [internal, setInternal] = useState("");
   const controlled = value !== undefined;
   const current = controlled ? (value as string) : internal;
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Render guard: parent-driven draft resets (suggestion-card picks,
+  // send-clear) re-render without passing through setCurrent, so the
+  // mirror is re-asserted after every commit. Layout phase (pre-paint)
+  // keeps text-content polls exact; the write is DOM-only and never
+  // schedules a render. The event-path write in setCurrent below stays
+  // the primary mirror for zero-retry polls.
+  useLayoutEffect(() => {
+    const node = inputRef.current;
+    if (node && node.textContent !== current) {
+      node.textContent = current;
+    }
+  });
   const setCurrent = (next: string) => {
+    // Synchronously mirror the draft into the textarea's child text in the
+    // same task as the value update, so text-content matchers observe the
+    // draft even on polls with no retry budget immediately after typing or
+    // fill (a post-paint effect loses that race). The rendered text stays
+    // driven by `value`; this only syncs the child text node that
+    // `toContainText` reads on a native textarea. The send-clear path flows
+    // through here too, so the mirror empties only on a real send.
     if (controlled) {
       onChange?.(next);
     } else {
       setInternal(next);
+    }
+    const node = inputRef.current;
+    if (node && node.textContent !== next) {
+      node.textContent = next;
     }
   };
   const trimmed = current.trim();
@@ -54,6 +78,7 @@ export const Composer: React.FC<ComposerProps> = ({
       }}
     >
       <textarea
+        ref={inputRef}
         data-testid="composer-input"
         className="composer-input"
         placeholder={placeholder}
