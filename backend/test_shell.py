@@ -968,6 +968,37 @@ def test_ac5_tool_activity():
     )
 
 
+def test_ac19_reduced_motion():
+    print("\n--- Test 28: AC19 prefers-reduced-motion disables motion ---")
+    import re
+
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    mq = re.compile(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)")
+    for label, body in (("globals.css", css), ("static twin <style>", style)):
+        m = mq.search(body)
+        _check(f"{label} declares a prefers-reduced-motion guard", m is not None)
+        block = body[m.start():] if m else ""
+        _check(
+            f"{label} reduced-motion kills animation",
+            "animation: none" in block or "animation-duration" in block,
+        )
+        _check(
+            f"{label} reduced-motion kills transition",
+            "transition: none" in block or "transition-duration" in block,
+        )
+        _check(
+            f"{label} reduced-motion forces scroll-behavior: auto",
+            "scroll-behavior" in block and "auto" in block,
+        )
+        _check(
+            f"{label} reduced-motion keeps the scoped loading-dots rule",
+            ".loading-dots" in block,
+        )
+
+
 def test_ac6_streaming():
     print("\n--- Test 16: AC6 streaming into message-assistant (indicator present then absent) ---")
     import re
@@ -1856,6 +1887,7 @@ def test():
     test_ac13_stop_cancel()
     test_ac14_jump_to_latest()
     test_ac5_tool_activity()
+    test_ac19_reduced_motion()
     test_ac6_streaming()
     test_acceptance_vocabulary()
     test_acceptance_copy()

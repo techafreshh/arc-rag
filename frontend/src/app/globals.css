@@ -689,12 +689,43 @@ ol.md-list {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  .message-scroll {
+    scroll-behavior: auto;
+  }
+
+  /* AC19 universal motion kill: no animation, no transition, no smooth
+     scroll anywhere in the shell (covers present and future Tailwind
+     pulse/ping/spin utilities and CopilotKit pulses in one rule). */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .loading-dots span {
     animation: none;
   }
 
+  .loading-dots span:nth-child(2),
+  .loading-dots span:nth-child(3) {
+    animation-delay: 0s;
+  }
+
   .tool-activity::before {
     animation: none;
+  }
+
+  /* AC19 explicit pulse kill: Tailwind utilities have no transition to
+     neutralize via the selector list, so they are pinned to static. */
+  .animate-pulse,
+  .animate-ping,
+  .animate-spin,
+  .animate-bounce {
+    animation: none !important;
   }
 
   .welcome-pill,
@@ -706,7 +737,11 @@ ol.md-list {
   .retry-button,
   .error-banner,
   .jump-to-latest,
-  .md-source-card {
+  .md-source-card,
+  .message-scroll,
+  .md-figure-button,
+  .md-lightbox,
+  .md-lightbox-inner {
     transition: none;
   }
 }
