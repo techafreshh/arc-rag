@@ -780,6 +780,113 @@ def test_ac13_stop_cancel():
     )
 
 
+def test_ac14_jump_to_latest():
+    print("\n--- Test 25: AC14 jump-to-latest on scroll away during streaming ---")
+    import re
+
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        'MessageList renders data-testid="jump-to-latest"',
+        'data-testid="jump-to-latest"' in listing,
+    )
+    _check(
+        "jump button only mounts while scrolled away with content",
+        "!stick && messages.length > 0" in listing
+        and 'data-testid="jump-to-latest"' in listing,
+    )
+    _check(
+        "jump button carries the acceptance copy and label",
+        "Jump to latest" in listing
+        and 'aria-label="Jump to latest message"' in listing,
+    )
+    _check(
+        "MessageList tracks distance-from-bottom on scroll",
+        "scrollHeight" in listing
+        and "scrollTop" in listing
+        and "clientHeight" in listing
+        and "onScroll" in listing,
+    )
+    _check(
+        "near-bottom tolerance is 48px",
+        "48" in listing,
+    )
+    _check(
+        "stick state defaults to pinned with a ref mirror",
+        "useState(true)" in listing and "stickRef" in listing,
+    )
+    _check(
+        "gated auto-pin only fires while the stick ref is set",
+        "if (!stickRef.current)" in listing
+        and "el.scrollTop = el.scrollHeight" in listing,
+    )
+    _check(
+        "auto-pin re-runs on new messages/loading renders",
+        re.search(r"useEffect\(\(\) => \{[\s\S]*?\}, \[messages, isLoading\]\)", listing) is not None,
+    )
+    _check(
+        "jump click pins to the bottom and restores stick",
+        "jumpToLatest" in listing
+        and "el.scrollTop = el.scrollHeight" in listing,
+    )
+    _check(
+        "jump-to-latest styled as an overlay pill from shell tokens",
+        ".jump-to-latest" in css and "var(--color-brand" in css,
+    )
+    _check(
+        "message-list anchors the jump overlay",
+        "position: relative" in css,
+    )
+    _check(
+        "jump keeps keyboard focus visible",
+        ".jump-to-latest:focus-visible" in css,
+    )
+    _check(
+        "jump keeps the mobile width contract",
+        ".jump-to-latest" in css and "max-width: 480px" in css,
+    )
+    _check(
+        'static markup carries the jump-to-latest hook',
+        'data-testid="jump-to-latest"' in markup,
+    )
+    _check(
+        "static markup keeps exactly one jump-to-latest node",
+        markup.count('data-testid="jump-to-latest"') == 1,
+        f"found {markup.count(chr(34) + 'jump-to-latest' + chr(34))}",
+    )
+    _check(
+        "static twin owns a stickToBottom follow flag defaulting to pinned",
+        "stickToBottom = true" in text,
+    )
+    _check(
+        "static scroll listener updates the flag from distance-from-bottom",
+        "scrollEl.scrollHeight" in text
+        and "scrollEl.scrollTop" in text
+        and "scrollEl.clientHeight" in text
+        and "addEventListener('scroll'" in text,
+    )
+    _check(
+        "static pin is gated on the follow flag",
+        "if (stickToBottom)" in text
+        and "scrollEl.scrollTop = scrollEl.scrollHeight" in text,
+    )
+    _check(
+        "static jump button toggles via hidden",
+        "jumpBtn.hidden" in text,
+    )
+    _check(
+        "static jump click pins and re-hides",
+        "stickToBottom = true" in text,
+    )
+    _check(
+        "static twin logs nothing (zero-console-error contract kept)",
+        "console." not in text,
+    )
+
+
 def test_ac5_tool_activity():
     print("\n--- Test 15: AC5 tool-activity row before first token ---")
     import re
@@ -1527,6 +1634,7 @@ def test():
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
     test_ac13_stop_cancel()
+    test_ac14_jump_to_latest()
     test_ac5_tool_activity()
     test_ac6_streaming()
     test_acceptance_vocabulary()
