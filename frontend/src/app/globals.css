@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* AC18 desktop column cap: single token for the centered 760px shell. */
+  --layout-max: 760px;
   --color-ink: #0f172a;
   --color-brand: #0284c7;
   --color-brand-dark: #0c4a6e;
@@ -52,7 +54,7 @@ body {
 .chat-status {
   flex-shrink: 0;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: 100%;
   padding: 0.25rem 1.5rem 0;
   font-size: 0.75rem;
@@ -63,7 +65,7 @@ body {
 .welcome-state {
   flex-shrink: 0;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: 100%;
   padding: 1rem 1.5rem;
   text-align: center;
@@ -127,7 +129,7 @@ body {
   gap: 0.5rem;
   justify-content: center;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: 100%;
   padding: 0.5rem 1.5rem;
 }
@@ -163,7 +165,7 @@ body {
 
 .message-bubble {
   margin: 0.5rem auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: calc(100% - 3rem);
   min-width: 0;
   overflow-wrap: anywhere;
@@ -220,7 +222,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   margin: 0.5rem auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: calc(100% - 3rem);
   font-size: 0.8125rem;
   color: rgb(100 116 139);
@@ -280,13 +282,30 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* AC18 sticky composer dock: pins the status/composer/meta footer to the
+   bottom of the shell while the message history scrolls above. Same
+   --layout-max centered column as the bubbles; h-scroll guards keep the
+   768px viewport overflow-free. */
+.composer-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--layout-max, 47.5rem);
+  min-width: 0;
+  overflow-x: clip;
+  background: rgb(248 250 252);
+  border-top: 1px solid rgb(226 232 240);
+}
+
 .composer {
   flex-shrink: 0;
   display: flex;
   gap: 0.5rem;
   align-items: flex-end;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: 100%;
   min-width: 0;
   padding: 0.75rem 1.5rem 1rem;
@@ -352,7 +371,7 @@ body {
 .composer-meta {
   flex-shrink: 0;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--layout-max, 47.5rem);
   width: 100%;
   padding: 0 1.5rem 0.75rem;
   text-align: center;

@@ -26,6 +26,8 @@
 <style>
   * { box-sizing: border-box; }
   :root {
+    /* AC18 desktop column cap (mirrors frontend/src/app/globals.css). */
+    --layout-max: 760px;
     --color-ink: #0f172a;
     --color-brand: #0284c7;
     --color-brand-dark: #0c4a6e;
@@ -46,12 +48,12 @@
   .app-header h1, .app-header .app-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
   .app-header p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
   .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
-  .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%; padding: 1rem 1.5rem; text-align: center; }
+  .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 1rem 1.5rem; text-align: center; }
   .welcome-state h1 { font-size: 1.125rem; font-weight: 500; margin: 0; }
   .welcome-state p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
   .welcome-pills, .quick-pills {
     display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
-    margin: 0.75rem auto 0; max-width: 42rem; width: 100%; padding: 0 1.5rem;
+    margin: 0.75rem auto 0; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 0 1.5rem;
   }
   .quick-pills { flex-shrink: 0; padding-top: 0.5rem; padding-bottom: 0.5rem; }
   .welcome-pill {
@@ -61,7 +63,7 @@
   .welcome-pill:hover { background: #f1f5f9; }
   .suggestion-grid {
     display: grid; grid-template-columns: 1fr; gap: 0.5rem; justify-items: stretch;
-    margin: 0.75rem auto 0; max-width: 42rem; width: 100%; padding: 0 1.5rem; min-width: 0;
+    margin: 0.75rem auto 0; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 0 1.5rem; min-width: 0;
   }
   .suggestion-card {
     min-width: 0; max-width: 100%; overflow-wrap: anywhere;
@@ -80,7 +82,7 @@
   }
   .jump-to-latest:hover { background: var(--color-brand-dark, #0c4a6e); }
   .message-bubble {
-    margin: 0.5rem auto; max-width: 42rem; width: calc(100% - 3rem); min-width: 0;
+    margin: 0.5rem auto; max-width: var(--layout-max, 47.5rem); width: calc(100% - 3rem); min-width: 0;
     border-radius: var(--radius-md, 0.75rem); padding: 0.625rem 0.875rem; font-size: 0.875rem; line-height: 1.5rem;
     overflow-wrap: anywhere;
   }
@@ -101,7 +103,7 @@
   .retry-button:hover { background: var(--color-brand-dark, #0c4a6e); }
   .loading-state {
     display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem auto;
-    max-width: 42rem; width: calc(100% - 3rem); font-size: 0.8125rem; color: #64748b;
+    max-width: var(--layout-max, 47.5rem); width: calc(100% - 3rem); font-size: 0.8125rem; color: #64748b;
   }
   .tool-activity {
     display: flex; align-items: center; gap: 0.5rem;
@@ -117,12 +119,19 @@
   .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
   @keyframes loading-blink { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
   .chat-status {
-    flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%;
+    flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%;
     padding: 0.25rem 1.5rem 0; font-size: 0.75rem; line-height: 1.25rem; color: #64748b;
+  }
+  /* AC18 sticky composer dock (mirrors frontend/src/app/globals.css). */
+  .composer-dock {
+    position: sticky; bottom: 0; z-index: 20;
+    margin: 0 auto; width: 100%; max-width: var(--layout-max, 47.5rem);
+    min-width: 0; overflow-x: clip;
+    background: #f8fafc; border-top: 1px solid #e2e8f0;
   }
   .composer {
     flex-shrink: 0; display: flex; gap: 0.5rem; align-items: flex-end;
-    margin: 0 auto; max-width: 42rem; width: 100%; min-width: 0; padding: 0.75rem 1.5rem 1rem;
+    margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; min-width: 0; padding: 0.75rem 1.5rem 1rem;
   }
   .composer-input {
     flex: 1; min-width: 0; min-height: 2.5rem; resize: vertical;
@@ -140,7 +149,7 @@
   }
   .composer-send:disabled, .composer-send[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
   .composer-meta {
-    flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%;
+    flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%;
     padding: 0 1.5rem 0.75rem; text-align: center;
   }
   .composer-hint, .composer-disclaimer { margin: 0; font-size: 0.75rem; line-height: 1.25rem; color: #64748b; }
@@ -262,6 +271,7 @@
     </div>
     <div class="quick-pills suggestion-grid" id="quick-pills" hidden></div>
   </main>
+  <footer class="composer-dock">
   <div data-testid="chat-status" role="status" aria-live="polite" class="chat-status" id="chat-status">Ready</div>
   <form data-testid="composer" class="composer" id="composer">
     <textarea data-testid="composer-input" class="composer-input" id="composer-input"
@@ -275,6 +285,7 @@
     <p data-testid="composer-hint" class="composer-hint">Enter to send · Shift+Enter for a new line</p>
     <p data-testid="composer-disclaimer" class="composer-disclaimer">Answers are grounded in Esri&apos;s public documentation and may be wrong — verify important steps in the official docs.</p>
   </div>
+  </footer>
 </div>
 <script>
 (function () {
