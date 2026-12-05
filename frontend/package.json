@@ -14,7 +14,8 @@
     "e2e:ac10": "playwright test e2e/ac10-sources.spec.ts",
     "e2e:ac12": "playwright test e2e/ac12-composer.spec.ts",
     "e2e:ac13": "playwright test e2e/ac13-stop.spec.ts",
-    "e2e:ac14": "playwright test e2e/ac14-jump.spec.ts"
+    "e2e:ac14": "playwright test e2e/ac14-jump.spec.ts",
+    "e2e:ac15": "playwright test e2e/ac15-error-banner.spec.ts"
   },
   "dependencies": {
     "@copilotkit/react-core": "^1.8.0",

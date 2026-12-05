@@ -14,12 +14,14 @@ export interface MessageListProps {
   messages: ChatMessage[];
   isLoading: boolean;
   sendError: string | null;
+  onRetry?: () => void;
 }
 
 export const MessageList: React.FC<MessageListProps> = ({
   messages,
   isLoading,
   sendError,
+  onRetry = () => {},
 }) => {
   const lastAssistantId =
     [...messages].reverse().find((message) => message.role === "assistant")?.id;
@@ -106,7 +108,22 @@ export const MessageList: React.FC<MessageListProps> = ({
           ) : null,
         )}
         {sendError && (
-          <div className="message-bubble message-notice">{sendError}</div>
+          <div
+            data-testid="error-banner"
+            role="alert"
+            className="message-bubble error-banner"
+          >
+            <span>{sendError}</span>
+            <button
+              type="button"
+              data-testid="retry-button"
+              className="retry-button"
+              aria-label="Retry"
+              onClick={onRetry}
+            >
+              Retry
+            </button>
+          </div>
         )}
         {isLoading && (
           <div data-testid="loading-state" className="loading-state">
