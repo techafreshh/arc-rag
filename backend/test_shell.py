@@ -745,9 +745,23 @@ def test_ac12_composer_disabled():
         "plain Enter sends, Shift+Enter falls through to a newline",
         'if (e.key === "Enter" && !e.shiftKey)' in composer,
     )
+    _check(
+        "Composer mirrors the draft into textarea child text synchronously",
+        "node.textContent = next" in composer
+        and "onChange?.(next)" in composer,
+    )
+    _check(
+        "draft text mirror lives in the sync update path, not a lone post-paint effect",
+        "textContent = next" in composer and "useEffect" not in composer,
+    )
     index = REPO_ROOT / "index.html"
     text = index.read_text()
     markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        "static twin mirrors the draft into textarea child text on input",
+        "function syncComposerMirror()" in text
+        and "inputEl.addEventListener('input', syncComposerMirror)" in text,
+    )
     _check(
         "static markup carries the composer-input textarea",
         "<textarea" in markup and 'data-testid="composer-input"' in markup,
