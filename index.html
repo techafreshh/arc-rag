@@ -487,7 +487,7 @@
         html += '<div data-testid="user-message" class="message-bubble message-user">' +
           escapeHtml(message.content) + '</div>';
       } else if (message.content) {
-        html += '<div data-testid="assistant-message" class="message-bubble message-assistant">' +
+        html += '<div data-testid="message-assistant" class="message-bubble message-assistant">' +
           renderMarkdown(message.content) +
           '<button type="button" data-testid="copy-answer" class="copy-button md-copy-answer" ' +
           'data-copy="' + escapeHtml(message.content) + '" aria-label="Copy answer">Copy</button>' +

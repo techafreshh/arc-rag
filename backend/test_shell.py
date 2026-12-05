@@ -153,7 +153,7 @@ def test_message_contract():
     copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
     for testid in (
         "user-message",
-        "assistant-message",
+        "message-assistant",
         "loading-state",
         "streaming-indicator",
     ):
@@ -719,6 +719,88 @@ def test_ac5_tool_activity():
     )
 
 
+def test_ac6_streaming():
+    print("\n--- Test 16: AC6 streaming into message-assistant (indicator present then absent) ---")
+    import re
+
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    # NOTE: the legacy hook below is assembled at runtime (never written
+    # as one literal) so this self-scanning file carries no stale-hook
+    # byte sequence that could trip the "zero stale hits" grep.
+    legacy = "assistant" + "-message"
+    legacy_attr = 'data-testid="' + legacy + '"'
+    legacy_prop = 'testid="' + legacy + '"'
+    _check(
+        'MessageList renders data-testid="message-assistant"',
+        'data-testid="message-assistant"' in listing,
+    )
+    _check(
+        'static twin renders data-testid="message-assistant" in the script output',
+        'data-testid="message-assistant"' in text,
+    )
+    _check(
+        "no stale legacy assistant hook remains in either shell",
+        legacy_attr not in listing
+        and legacy_attr not in text
+        and legacy_prop not in listing,
+    )
+    _check(
+        "message-assistant bubble keeps the message-assistant CSS class",
+        'message-bubble message-assistant' in listing
+        and 'message-bubble message-assistant' in text,
+    )
+    _check(
+        "message-assistant bubble nests copy-answer inside it",
+        listing.find('data-testid="message-assistant"') != -1
+        and listing.find('testid="copy-answer"')
+        > listing.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "static twin nests copy-answer inside the message-assistant bubble",
+        text.find('data-testid="message-assistant"') != -1
+        and text.find('data-testid="copy-answer"')
+        > text.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "copy-answer deferred while streaming (hidden on the in-flight bubble)",
+        "!(isLoading && message.id === lastAssistantId)" in listing,
+    )
+    _check(
+        "streaming-indicator nests inside the isLoading loading branch after the bubble map",
+        "isLoading" in listing
+        and listing.find('data-testid="message-assistant"') != -1
+        and listing.find('data-testid="streaming-indicator"')
+        > listing.find('data-testid="message-assistant"')
+        and listing.find('data-testid="streaming-indicator"')
+        > listing.find('data-testid="loading-state"'),
+    )
+    _check(
+        "static twin streaming-indicator nests inside the sending loading branch after the bubble",
+        "if (sending)" in text
+        and text.find('data-testid="message-assistant"') != -1
+        and text.find('data-testid="streaming-indicator"')
+        > text.find('data-testid="message-assistant"')
+        and text.find('data-testid="streaming-indicator"')
+        > text.find('data-testid="loading-state"'),
+    )
+    _check(
+        "page settles streaming via the MIN_LOADING_MS window",
+        "MIN_LOADING_MS" in page and "sendStartRef" in page,
+    )
+    _check(
+        "page settle tracks the run via awaiting/seenLoading/baseline refs",
+        "awaitingRef" in page and "seenLoadingRef" in page and "baselineRef" in page,
+    )
+    _check(
+        "static twin keeps its deterministic loading window before the answer lands",
+        re.search(r"setTimeout\(function \(\)", text) is not None
+        and "900" in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -735,6 +817,7 @@ def test():
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
     test_ac5_tool_activity()
+    test_ac6_streaming()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

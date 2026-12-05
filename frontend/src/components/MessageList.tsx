@@ -49,7 +49,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           ) : message.content ? (
             <div
               key={message.id}
-              data-testid="assistant-message"
+              data-testid="message-assistant"
               className="message-bubble message-assistant"
             >
               <Markdown content={message.content} />
