@@ -140,7 +140,7 @@
   }
   .copy-button:hover { background: #f1f5f9; }
   .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .copy-button:focus-visible,
-  .md-source-card:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
+  .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
   .md-body { min-width: 0; overflow-wrap: anywhere; }
@@ -178,6 +178,7 @@
     width: 2rem; height: 2rem; font-size: 1.25rem; line-height: 1; color: #fff; background: transparent; cursor: pointer;
   }
   .md-sources { display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.625rem; min-width: 0; }
+  .md-sources-heading { font-size: 0.75rem; font-weight: 600; color: #64748b; }
   .md-source-card {
     display: flex; flex-direction: column; gap: 0.125rem; min-width: 0;
     border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.5rem 0.75rem;
@@ -448,7 +449,7 @@
     var split = extractSources(content);
     var html = '<div class="md-body">' + renderBlocks(split.prose);
     if (split.sources.length) {
-      html += '<div class="md-sources">' + split.sources.map(function (source) {
+      html += '<div class="md-sources">' + '<div data-testid="sources-heading" class="md-sources-heading">Sources:</div>' + split.sources.map(function (source) {
         return '<a data-testid="source-card" class="md-source-card" href="' + escapeHtml(source.url) +
           '" target="_blank" rel="noopener noreferrer">' +
           '<span class="md-source-title">' + escapeHtml(source.title) + '</span>' +

@@ -1236,6 +1236,68 @@ def test_ac8_copy_answer():
     )
 
 
+def test_ac9_sources_heading():
+    print("\n--- Test 21: AC9 sources-heading plus pro/desktop source-cards ---")
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'Markdown renders data-testid="sources-heading"',
+        'data-testid="sources-heading"' in markdown,
+    )
+    _check(
+        "sources-heading sits at the top of the md-sources container",
+        markdown.find('data-testid="sources-heading"')
+        > markdown.find('className="md-sources"')
+        and markdown.find('data-testid="sources-heading"')
+        < markdown.find('data-testid="source-card"'),
+    )
+    _check(
+        "sources-heading carries the Sources: label",
+        "Sources:" in markdown,
+    )
+    _check(
+        "sources-heading styled from the shell tokens",
+        ".md-sources-heading" in css,
+    )
+    _check(
+        'static twin renders data-testid="sources-heading"',
+        'data-testid="sources-heading"' in text,
+    )
+    _check(
+        "static twin heading sits inside the md-sources container",
+        text.find('data-testid="sources-heading"')
+        > text.find('class="md-sources"')
+        and text.find('data-testid="sources-heading"')
+        < text.find('data-testid="source-card"'),
+    )
+    _check(
+        "static twin heading carries the Sources: label",
+        "Sources:</div>" in text,
+    )
+    _check(
+        "static twin heading styled in the twin <style>",
+        ".md-sources-heading" in text.split("<style>", 1)[1].split("</style>", 1)[0],
+    )
+    _check(
+        "source-cards open externally with blank/noopener in both shells",
+        'target="_blank"' in markdown
+        and 'rel="noopener noreferrer"' in markdown
+        and 'target="_blank"' in text
+        and 'rel="noopener noreferrer"' in text,
+    )
+    _check(
+        "offline answer keeps the pro/desktop evidence URLs",
+        "pro.arcgis.com" in page and "desktop.arcgis.com" in page,
+    )
+    _check(
+        "static twin keeps the pro/desktop evidence URLs",
+        "pro.arcgis.com" in text and "desktop.arcgis.com" in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -1257,6 +1319,7 @@ def test():
     test_acceptance_copy()
     test_ac7_typography()
     test_ac8_copy_answer()
+    test_ac9_sources_heading()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
