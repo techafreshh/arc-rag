@@ -696,6 +696,90 @@ def test_ac4_suggestion_stop():
     )
 
 
+def test_ac13_stop_cancel():
+    print("\n--- Test 24: AC13 stop-button visible while streaming and cancels ---")
+    import re
+
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        'Composer renders data-testid="stop-button"',
+        'data-testid="stop-button"' in composer,
+    )
+    _check(
+        "Stop control only mounts while busy",
+        "busy &&" in composer and 'data-testid="stop-button"' in composer,
+    )
+    _check(
+        "Stop control is a plain button (never a submit)",
+        'data-testid="stop-button"' in composer
+        and 'type="button"' in composer,
+    )
+    _check(
+        "Stop label reads Stop",
+        re.search(r">\s*Stop\s*</button>", composer) is not None,
+    )
+    _check(
+        "Stop click calls the onStop cancel",
+        "onClick={onStop}" in composer,
+    )
+    _check(
+        "submit refused while busy (no double-send mid-stream)",
+        "if (busy || !trimmed)" in composer or "if (busy || !text)" in composer,
+    )
+    _check(
+        "page passes busy/onStop into Composer",
+        "busy={busy}" in page and "onStop={handleStop}" in page,
+    )
+    _check(
+        "page defines a handleStop cancel",
+        "handleStop" in page,
+    )
+    _check(
+        "handleStop tries the stopGeneration alias",
+        "stopGeneration" in page,
+    )
+    _check(
+        "handleStop also tries the stop alias defensively",
+        re.search(r"\.stop\?\.\(\)", page) is not None,
+    )
+    _check(
+        "handleStop settles locally so no offline example follows a cancel",
+        "awaitingRef.current = false" in page
+        and "setSending(false)" in page
+        and "setCapped(true)" in page
+        and "setSendError(null)" in page,
+    )
+    _check(
+        "forceSettle uses the same defensive two-alias cancel",
+        page.count("stopGeneration") >= 2
+        and page.count(".stop?.()") >= 2,
+    )
+    _check(
+        "busy gates on the capped ceiling so a cancel clears loading",
+        "!capped" in page and "isLoading" in page,
+    )
+    _check(
+        'static markup carries the stop-button hook',
+        'data-testid="stop-button"' in markup,
+    )
+    _check(
+        "static Stop shown only while the answer is pending",
+        "stopEl.hidden = false" in text and "stopEl.hidden = true" in text,
+    )
+    _check(
+        "static Stop cancels the pending answer timer",
+        "clearTimeout" in text and "pendingTimer" in text,
+    )
+    _check(
+        "static twin logs nothing (zero-console-error contract kept)",
+        "console." not in text,
+    )
+
+
 def test_ac5_tool_activity():
     print("\n--- Test 15: AC5 tool-activity row before first token ---")
     import re
@@ -1442,6 +1526,7 @@ def test():
     test_static_root_shell()
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
+    test_ac13_stop_cancel()
     test_ac5_tool_activity()
     test_ac6_streaming()
     test_acceptance_vocabulary()
