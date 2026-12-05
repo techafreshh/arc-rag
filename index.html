@@ -692,12 +692,13 @@
           '</div>';
       }
     });
-    // AC15 banner: the fetch failure explains itself while the bubbles
-    // stay. Renders after the messages but before `loading-state` so the
-    // two never overlap; same testids/copy/`role` as the live shell.
+    // AC15 banner: PRD 7.13 / 11 requires `Something went wrong while
+    // answering. Try again.` Renders after the messages but before
+    // `loading-state` so the two never overlap; same testids/copy/`role`
+    // as the live shell.
     if (fetchFailed) {
       html += '<div data-testid="error-banner" role="alert" class="message-bubble error-banner">' +
-        '<span>Couldn\'t load the answer \u2014 the documentation fetch failed. Your conversation is preserved.</span>' +
+        '<span>Something went wrong while answering. Try again.</span>' +
         '<button type="button" data-testid="retry-button" class="retry-button" aria-label="Retry">Retry</button></div>';
     }
     if (sending) {
