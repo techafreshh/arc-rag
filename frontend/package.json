@@ -12,6 +12,7 @@
     "e2e:ac8": "playwright test e2e/ac8-copy-answer.spec.ts",
     "e2e:ac9": "playwright test e2e/ac9-sources.spec.ts",
     "e2e:ac10": "playwright test e2e/ac10-sources.spec.ts",
+    "e2e:ac11": "playwright test e2e/ac11-images.spec.ts",
     "e2e:ac12": "playwright test e2e/ac12-composer.spec.ts",
     "e2e:ac13": "playwright test e2e/ac13-stop.spec.ts",
     "e2e:ac14": "playwright test e2e/ac14-jump.spec.ts",
