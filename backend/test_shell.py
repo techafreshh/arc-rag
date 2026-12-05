@@ -705,6 +705,84 @@ def test_ac4_suggestion_stop():
     )
 
 
+def test_ac12_composer_disabled():
+    print("\n--- Test AC12: composer native disabled + aria-disabled mirror ---")
+    import re
+
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    _check(
+        "Composer input is a native textarea with a placeholder",
+        "<textarea" in composer
+        and 'data-testid="composer-input"' in composer
+        and "placeholder" in composer,
+    )
+    _check(
+        "Send disabled for empty or busy drafts",
+        "isDisabled = !trimmed || busy" in composer,
+    )
+    _check(
+        "Composer disables Send natively while empty or busy",
+        "disabled={isDisabled}" in composer,
+    )
+    _check(
+        "Composer mirrors disabled to aria-disabled",
+        "aria-disabled={isDisabled}" in composer,
+    )
+    _check(
+        "submit refused while busy or empty (no double-send)",
+        "if (busy || !text)" in composer,
+    )
+    _check(
+        "plain Enter sends, Shift+Enter falls through to a newline",
+        'if (e.key === "Enter" && !e.shiftKey)' in composer,
+    )
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        "static markup carries the composer-input textarea",
+        "<textarea" in markup and 'data-testid="composer-input"' in markup,
+    )
+    _check(
+        "static Send ships natively disabled mirrored to aria-disabled",
+        'data-testid="send-button"' in markup
+        and "disabled" in markup
+        and "aria-disabled" in markup,
+    )
+    _check(
+        "static twin syncs native disabled with the aria-disabled mirror",
+        "function syncSendState()" in text
+        and "sendEl.disabled = disabled" in text
+        and "setAttribute('aria-disabled', disabled" in text,
+    )
+    _check(
+        "static twin re-syncs Send state on input",
+        "inputEl.addEventListener('input', syncSendState)" in text,
+    )
+    _check(
+        "static twin sends on Enter without Shift",
+        "inputEl.addEventListener('keydown'" in text
+        and "event.key === 'Enter' && !event.shiftKey" in text,
+    )
+    _check(
+        "live Send dimming covers native disabled",
+        ".composer-send:disabled," in css,
+    )
+    _check(
+        'live Send dimming covers aria-disabled="true"',
+        '.composer-send[aria-disabled="true"]' in css,
+    )
+    _check(
+        "static twin dimming covers native disabled",
+        ".composer-send:disabled," in text,
+    )
+    _check(
+        'static twin dimming covers aria-disabled="true"',
+        '.composer-send[aria-disabled="true"]' in text,
+    )
+
+
 def test_ac13_stop_cancel():
     print("\n--- Test 24: AC13 stop-button visible while streaming and cancels ---")
     import re
@@ -1981,6 +2059,7 @@ def test():
     test_static_root_shell()
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
+    test_ac12_composer_disabled()
     test_ac13_stop_cancel()
     test_ac14_jump_to_latest()
     test_ac5_tool_activity()
