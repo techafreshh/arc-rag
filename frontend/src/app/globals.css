@@ -271,6 +271,7 @@ body {
   border: 1px solid rgb(203 213 225);
   border-radius: 0.75rem;
   padding: 0.625rem 0.875rem;
+  font: inherit;
   font-size: 0.875rem;
   line-height: 1.5rem;
   background-color: rgb(255 255 255);
@@ -278,10 +279,8 @@ body {
   white-space: pre-wrap;
 }
 
-.composer-input[contenteditable="true"]:empty::before {
-  content: attr(placeholder);
+.composer-input::placeholder {
   color: rgb(148 163 184);
-  pointer-events: none;
 }
 
 .composer-input:focus {
