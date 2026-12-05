@@ -4,16 +4,16 @@ import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 // heading shape) is rendered once as source cards, never duplicated as
 // prose. The deterministic offline answers emit `Sources:`, a blank line,
 // then the two evidence bullets; the blank-tolerant trailing-block scan
-// must strip the whole block so no raw source markdown (`- [` text, bare
-// `Sources:` label) survives in the bubble's prose.
+// must strip the whole block so the bare `Sources:` label never survives
+// as a prose paragraph alongside the cards heading.
 //
 // Hook vocabulary is anchored to this checkout only (see
 // playwright.config.ts header): composer, composer-input, send-button,
 // loading-state, streaming-indicator, message-assistant, sources-heading,
 // source-card. The probe waits for the run to settle (loading-state /
 // streaming-indicator clear) and asserts the heading text, the two card
-// hrefs, their link attributes, and that the prose carries no raw source
-// markdown.
+// hrefs, their link attributes, and that the `Sources:` label occurs once
+// (heading only, never duplicated as a prose paragraph).
 
 const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
 
@@ -55,10 +55,17 @@ async function expectNoDuplicatedSources(
     expect(rel ?? '').toContain('noopener');
   }
 
-  // The blank-separated trailing block is stripped from the prose: no raw
-  // source markdown survives as text in the bubble.
-  await expect(assistant).not.toContainText('- [');
-  await expect(assistant).not.toContainText('- [Buffer');
+  // The blank-separated trailing block is stripped from the prose: the
+  // `Sources:` label renders exactly once (the cards heading), never
+  // duplicated as a prose paragraph. The pre-fix failure mode leaves the
+  // bare label in a `p.md-p` while the bullets are already cards, so raw
+  // markdown assertions (`- [`) can never fail on rendered DOM.
+  await expect(
+    assistant.getByText('Sources:', { exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    assistant.locator('p.md-p', { hasText: 'Sources:' }),
+  ).toHaveCount(0);
 }
 
 test.describe('AC10 trailing Source line not duplicated as prose', () => {
