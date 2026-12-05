@@ -31,8 +31,12 @@ agent = Agent(
         "unavailable. "
         "If search_index returns no results or all scores are very low, do not invent a page — "
         "tell the student no documentation was found for that topic. "
-        "Always include relevant images from the fetched page using markdown ![alt](url) syntax. "
-        "Always end responses with a source citation: **Source:** [Page Title](url). "
+        "When documentation was found, include relevant images from the fetched page using "
+        "markdown ![alt](url) syntax and end the response with a source citation: "
+        "**Source:** [Page Title](url). "
+        "When search_index returned no results, give a short explanatory answer with NO "
+        "**Source:**/`Source:`/`Sources:` line, NO markdown links, NO arcgis.com links, and do "
+        "not call fetch_page or lookup_url. "
         "If you are unsure about something, say so rather than guessing."
     ),
     instrument=True,
