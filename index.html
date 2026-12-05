@@ -315,6 +315,13 @@
     if (/^sources?:\s*$/i.test(heading)) { return true; }
     if (/^sources?:/i.test(heading)) { return true; }
     if (/^sources?:\s*(\[.+|https?:\/\/\S+)/i.test(text)) { return true; }
+    // A bullet/numbered item holding only the bare label ("- Sources:",
+    // "1. Source:") is trailing-block material, not a terminator.
+    var item = text.replace(/^[-*\u2022]\s+/, '').replace(/^\d+[.)]\s+/, '');
+    if (item !== text) {
+      var bare = item.replace(/^[*_]{1,3}/, '').replace(/[*_]{1,3}:?$/, ':').replace(/:[*_]{1,3}$/, ':');
+      if (/^sources?:\s*$/i.test(bare)) { return true; }
+    }
     if (/^[-*\u2022]\s*(\[.+|https?:\/\/\S+)/.test(text)) { return true; }
     if (/^\s*\d+[.)]\s*(\[.+|https?:\/\/\S+)/.test(text)) { return true; }
     if (/^\[[^\]]+\]\(https?:[^)\s]+\)$/.test(text)) { return true; }
@@ -328,7 +335,17 @@
     while (end >= 0 && lines[end].trim() === '') { end -= 1; }
     var collected = [];
     var index = end;
-    while (index >= 0 && isSourceLine(lines[index])) { collected.unshift(lines[index]); index -= 1; }
+    // Blank-tolerant backward scan (mirrors Markdown.tsx): blank lines
+    // inside the trailing block (e.g. between the heading and its bullets)
+    // are skipped while the lowest block index is tracked.
+    var blockStart = end + 1;
+    while (index >= 0) {
+      if (lines[index].trim() === '') { blockStart = index; index -= 1; continue; }
+      if (!isSourceLine(lines[index])) { break; }
+      blockStart = index;
+      collected.unshift(lines[index]);
+      index -= 1;
+    }
     if (!collected.length) { return { prose: text, sources: [] }; }
     var sources = [];
     var seen = {};
@@ -346,7 +363,7 @@
       }
     });
     if (!sources.length) { return { prose: text, sources: [] }; }
-    var prose = lines.slice(0, index + 1).join('\n').replace(/\s+$/, '');
+    var prose = lines.slice(0, blockStart).join('\n').replace(/\s+$/, '');
     return { prose: prose, sources: sources };
   }
 
@@ -488,6 +505,7 @@
       '![Buffer diagram](' + DIAGRAM_URL + ')',
       '',
       'Sources:',
+      '',
       '- [Buffer (Analysis)—ArcGIS Pro](https://pro.arcgis.com/en/pro-app/latest/tool-reference/analysis/buffer.htm)',
       '- [Buffer—ArcMap](https://desktop.arcgis.com/en/arcmap/latest/tools/analysis-toolbox/buffer.htm)'
     ].join('\n');

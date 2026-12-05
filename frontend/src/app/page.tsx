@@ -66,6 +66,7 @@ function offlineAnswer(question: string): string {
     `![Buffer diagram](${OFFLINE_DIAGRAM_URL})`,
     "",
     "Sources:",
+    "",
     "- [Buffer (Analysis)\u2014ArcGIS Pro](https://pro.arcgis.com/en/pro-app/latest/tool-reference/analysis/buffer.htm)",
     "- [Buffer\u2014ArcMap](https://desktop.arcgis.com/en/arcmap/latest/tools/analysis-toolbox/buffer.htm)",
   ].join("\n");
