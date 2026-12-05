@@ -536,8 +536,10 @@ function HomePageInner() {
             viewport without changing the welcome-hide contract. */}
         {!showWelcome && <QuickPills onPick={handleSend} />}
       </main>
-      <ChatStatus status={status} />
-      <Composer value={draft} onChange={setDraft} onSend={handleSend} busy={busy} onStop={handleStop} />
+      <footer className="composer-dock">
+        <ChatStatus status={status} />
+        <Composer value={draft} onChange={setDraft} onSend={handleSend} busy={busy} onStop={handleStop} />
+      </footer>
       <ChatSuggestions />
     </div>
   );
