@@ -7,7 +7,7 @@ import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 // Hook vocabulary is anchored to this checkout only (see
 // playwright.config.ts header): composer, composer-input, send-button,
 // message-assistant, copy-code, copy-answer, source-card, figure,
-// chat-status. Typography classes mirror frontend/src/components/
+// chat-status. Typography classes mirror frontend/src/components/chat/
 // Markdown.tsx: md-h, md-list, md-inline-code, language-*.
 
 const QUESTION = 'How do I create a buffer in ArcGIS Pro?';

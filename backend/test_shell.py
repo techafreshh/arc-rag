@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-COMPONENTS_DIR = REPO_ROOT / "frontend" / "src" / "components"
+COMPONENTS_DIR = REPO_ROOT / "frontend" / "src" / "components" / "chat"
+GLOBALS_CSS = REPO_ROOT / "frontend" / "src" / "app" / "globals.css"
 PAGE_TSX = REPO_ROOT / "frontend" / "src" / "app" / "page.tsx"
 ROUTE_TS = REPO_ROOT / "frontend" / "src" / "app" / "api" / "copilotkit" / "route.ts"
 
@@ -1884,7 +1885,85 @@ def test_ac16_no_results():
     )
 
 
+def test_chat_module_home():
+    print("\n--- Test 0: chat modules live under components/chat (PRD 12) ---")
+    expected_modules = [
+        "AppHeader.tsx",
+        "WelcomeState.tsx",
+        "MessageList.tsx",
+        "Composer.tsx",
+        "ChatStatus.tsx",
+        "ChatErrorBoundary.tsx",
+        "ChatSuggestions.tsx",
+        "CopyButton.tsx",
+        "Markdown.tsx",
+        "ChatImage.tsx",
+        "ChatLink.tsx",
+        "markdownComponents.tsx",
+        "quietCopilotErrors.ts",
+    ]
+    for filename in expected_modules:
+        _check(
+            f"chat/ contains {filename}",
+            (COMPONENTS_DIR / filename).exists(),
+        )
+    _check("chat/ exposes the index barrel", (COMPONENTS_DIR / "index.ts").exists())
+    # Single source of truth: no flat .tsx/.ts leftovers beside chat/.
+    flat_leftovers = [
+        path.name
+        for path in COMPONENTS_DIR.parent.iterdir()
+        if path.is_file() and path.suffix in (".tsx", ".ts")
+    ]
+    _check(
+        "no flat component leftovers (chat/ is the single source of truth)",
+        flat_leftovers == [],
+        f"leftovers={flat_leftovers}",
+    )
+    # Stable testid hooks survive the move: every moved file still
+    # carries its literal data-testid contract.
+    expected_testids = {
+        "AppHeader.tsx": ["app-header", "header-wordmark", "header-tag", "header-docs-link"],
+        "WelcomeState.tsx": ["welcome-state", "welcome-heading", "suggestion-card"],
+        "MessageList.tsx": ["message-list", "message-user", "message-assistant", "loading-state"],
+        "Composer.tsx": ["composer", "composer-input", "send-button"],
+        "ChatStatus.tsx": ["chat-status"],
+    }
+    for filename, testids in expected_testids.items():
+        text = (COMPONENTS_DIR / filename).read_text()
+        for testid in testids:
+            _check(
+                f"chat/{filename} keeps data-testid=\"{testid}\"",
+                f'data-testid="{testid}"' in text,
+            )
+    # Absolute imports retargeted to the new home.
+    page_text = PAGE_TSX.read_text()
+    _check(
+        "page.tsx imports the shell from @/components/chat/",
+        "@/components/chat/AppHeader" in page_text
+        and "@/components/chat/MessageList" in page_text
+        and "@/components/chat/Composer" in page_text,
+    )
+    _check(
+        "no stale @/components/ (non-chat) imports remain",
+        page_text.replace("@/components/chat/", "").count("@/components/") == 0,
+    )
+    boundary_text = (COMPONENTS_DIR / "ChatErrorBoundary.tsx").read_text()
+    _check(
+        "ChatErrorBoundary imports siblings from @/components/chat/",
+        "@/components/chat/AppHeader" in boundary_text,
+    )
+    # Design tokens live in globals.css :root.
+    css = GLOBALS_CSS.read_text()
+    root_index = css.find(":root")
+    _check("globals.css holds a :root token block", root_index != -1)
+    for token in ("--layout-max", "--color-brand", "--color-ink", "--color-muted"):
+        _check(f"globals.css :root keeps {token}", token in css)
+    for token in ("--color-surface", "--color-border", "--color-text-muted"):
+        _check(f"globals.css :root adds {token}", token in css)
+
+
 def test():
+    test_chat_module_home()
     test_testids()
     test_composer_form()
     test_no_remote_logo()
