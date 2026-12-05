@@ -146,6 +146,7 @@ body {
 }
 
 .message-list {
+  position: relative;
   width: 100%;
   min-width: 0;
   overflow-x: clip;
@@ -351,6 +352,31 @@ body {
   background-color: rgb(241 245 249);
 }
 
+/* AC14 jump-to-latest: overlay pill pinned to the bottom of the
+   message-list so it never shifts the bubbles; instant show/hide. */
+.jump-to-latest {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  border: 0;
+  border-radius: var(--radius-pill, 9999px);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: rgb(255 255 255);
+  background-color: var(--color-brand, rgb(2 132 199));
+  box-shadow: 0 4px 12px rgba(15 23 42, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.jump-to-latest:hover {
+  background-color: var(--color-brand-dark, rgb(12 74 110));
+}
+
 .md-body {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -452,7 +478,8 @@ ol.md-list {
 .md-sources-heading:focus-visible,
 .md-figure-button:focus-visible,
 .md-lightbox-close:focus-visible,
-.md-link:focus-visible {
+.md-link:focus-visible,
+.jump-to-latest:focus-visible {
   outline: 2px solid rgb(14 165 233);
   outline-offset: 2px;
 }
@@ -589,7 +616,8 @@ ol.md-list {
 
   .message-bubble,
   .loading-state,
-  .tool-activity {
+  .tool-activity,
+  .jump-to-latest {
     width: calc(100% - 2rem);
   }
 }
@@ -625,6 +653,7 @@ ol.md-list {
   .composer-input,
   .composer-send,
   .composer-stop,
+  .jump-to-latest,
   .md-source-card {
     transition: none;
   }
