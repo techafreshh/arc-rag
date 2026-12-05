@@ -520,7 +520,7 @@
         while (i < lines.length && !/^```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
         i += 1;
         var code = escapeHtml(codeLines.join('\n'));
-        html += '<div class="md-code"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
+        html += '<div class="md-code" data-testid="code-block"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
           '<button type="button" data-testid="copy-code" class="copy-button md-copy-code" ' +
           'data-copy="' + escapeHtml(codeLines.join('\n')) + '" aria-label="Copy code block">Copy</button></div>';
         continue;

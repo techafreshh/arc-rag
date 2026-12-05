@@ -466,7 +466,7 @@ function parseBlocks(
       i += 1; // consume closing fence when present
       const code = codeLines.join("\n");
       push(
-        <div className="md-code">
+        <div className="md-code" data-testid="code-block">
           <pre>
             <code className={`language-${language}`}>{code}</code>
           </pre>
