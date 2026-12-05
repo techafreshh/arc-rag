@@ -41,15 +41,17 @@ export const MessageList: React.FC<MessageListProps> = ({
           message.role === "user" ? (
             <div
               key={message.id}
-              data-testid="user-message"
+              data-testid="message-user"
               className="message-bubble message-user"
             >
-              {message.content}
+              <div data-testid="user-message" className="message-user-text">
+                {message.content}
+              </div>
             </div>
           ) : message.content ? (
             <div
               key={message.id}
-              data-testid="assistant-message"
+              data-testid="message-assistant"
               className="message-bubble message-assistant"
             >
               <Markdown content={message.content} />
@@ -85,7 +87,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               role="status"
             >
               {hasPartialAnswer
-                ? "Reading sources…"
+                ? "Reading the page…"
                 : "Searching documentation…"}
             </div>
           </div>

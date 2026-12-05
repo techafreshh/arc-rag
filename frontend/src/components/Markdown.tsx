@@ -129,9 +129,10 @@ type InlineNode =
 
 function parseInline(input: string): InlineNode[] {
   const nodes: InlineNode[] = [];
-  // images, links, inline code, then bare URLs
+  // images (https + self-contained data-URI diagrams like the offline
+  // example), links, inline code, then bare URLs
   const token =
-    /!\[([^\]]*)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
+    /!\[([^\]]*)\]\((https?:[^)\s]+|data:image\/[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = token.exec(input)) !== null) {
@@ -194,7 +195,7 @@ function Lightbox({
 
   return (
     <div
-      data-testid="lightbox"
+      data-testid="image-lightbox"
       role="dialog"
       aria-modal="true"
       aria-label={alt ? `Image viewer: ${alt}` : "Image viewer"}
@@ -202,6 +203,7 @@ function Lightbox({
       onClick={onClose}
     >
       <div
+        data-testid="lightbox"
         className="md-lightbox-inner"
         onClick={(event) => event.stopPropagation()}
       >

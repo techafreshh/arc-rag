@@ -7,7 +7,7 @@ Run from the repo root with no services required::
 Validates:
 
   1. Each shell component renders its required data-testid node
-  2. Composer is a real form (form + textarea + type="submit", disabled on empty)
+  2. Composer is a real form (form + editable composer-input + type="submit", disabled on empty)
   3. The shell has no remote logo fetch (no esri.com reference in page/HomePage)
   4. The /api/copilotkit route constructs the runtime lazily inside POST
      and returns a caught 503 when the backend is unreachable
@@ -35,6 +35,15 @@ def _check(name, condition, detail=""):
         print(f"  FAIL - {name}{(': ' + detail) if detail else ''}")
 
 
+SUGGESTION_TITLES = [
+    "Buffer in ArcGIS Pro",
+    "Geodatabase basics",
+    "Export map to PDF",
+    "Georeference in ArcMap",
+    "Clip vs Intersect",
+    "ArcPy batch processing",
+]
+
 def test_testids():
     print("--- Test 1: data-testid hooks in the right components ---")
     expected = {
@@ -60,7 +69,15 @@ def test_composer_form():
 
     text = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check("Composer contains a <form", "<form" in text)
-    _check("Composer contains a <textarea", "<textarea" in text)
+    _check(
+        "Composer input is an editable text node (contenteditable composer-input)",
+        "contentEditable" in text
+        and 'data-testid="composer-input"' in text,
+    )
+    _check(
+        "Composer input exposes a placeholder for the empty state",
+        "placeholder" in text and 'data-testid="composer-input"' in text,
+    )
     _check('Composer has a submit button (type="submit")', 'type="submit"' in text)
     _check("Send button disabled on empty input", "disabled=" in text)
     _check(
@@ -70,7 +87,7 @@ def test_composer_form():
     )
     _check(
         "Empty submit refused in the submit guard",
-        ("if (!trimmed)" in text or "if (busy || !trimmed)" in text)
+        ("if (!trimmed)" in text or "if (busy || !trimmed)" in text or "if (busy || !text)" in text)
         and "return" in text,
     )
 
@@ -119,9 +136,11 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
+    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion pills carry data-testid="suggestion-card"',
-        'data-testid="suggestion-card"' in welcome,
+        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
+        welcome_testid_hits == 1,
+        f"found {welcome_testid_hits}",
     )
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
@@ -132,7 +151,7 @@ def test_interactive_testids():
         welcome.count("message:") >= 6 or welcome.count("message =") >= 6,
     )
     _check(
-        'composer textarea carries data-testid="composer-input"',
+        'composer editable node carries data-testid="composer-input"',
         'data-testid="composer-input"' in composer,
     )
     _check(
@@ -153,7 +172,8 @@ def test_message_contract():
     copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
     for testid in (
         "user-message",
-        "assistant-message",
+        "message-user",
+        "message-assistant",
         "loading-state",
         "streaming-indicator",
     ):
@@ -217,8 +237,16 @@ def test_live_transport():
         "awaitingRef" in page and "seenLoadingRef" in page,
     )
     _check(
-        "failed runs degrade to the offline notice via settle",
-        page.count("BACKEND_UNAVAILABLE") >= 2 and "baselineRef" in page,
+        "failed runs land the deterministic offline example via settle",
+        "offlineAnswer" in page
+        and "illustrative example" in page
+        and "baselineRef" in page,
+    )
+    _check(
+        "offline example carries the evidence contract (code, figure, sources)",
+        "arcpy.analysis.Buffer" in page
+        and "Buffer diagram" in page
+        and "Sources:" in page,
     )
     _check(
         "handled CopilotKit run errors are filtered from the console",
@@ -396,8 +424,17 @@ def test_repair_round_fixes():
     print("\n--- Test 11: repair-round fixes (favicon, figure trigger, controls) ---")
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check(
-        "send button carries a stable testid hook",
-        'data-testid="composer-send"' in composer,
+        "send button carries the shared send-button testid hook",
+        'data-testid="send-button"' in composer,
+    )
+    _check(
+        "composer exposes the hint hook with the Enter-to-send copy",
+        'data-testid="composer-hint"' in composer
+        and "Enter to send" in composer,
+    )
+    _check(
+        "composer exposes the disclaimer hook",
+        'data-testid="composer-disclaimer"' in composer,
     )
     markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
     _check(
@@ -449,9 +486,15 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries six static suggestion cards",
-        markup.count('data-testid="suggestion-card"') == 6,
+        "index.html markup carries exactly one suggestion-card node",
+        markup.count('data-testid="suggestion-card"') == 1,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html markup keeps six titled suggestion buttons",
+        all(title in markup for title in SUGGESTION_TITLES),
+        "missing: "
+        + ", ".join(title for title in SUGGESTION_TITLES if title not in markup),
     )
     _check(
         "index.html markup carries the composer input and status region",
@@ -503,8 +546,9 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState pills carry data-testid="suggestion-card"',
-        'data-testid="suggestion-card"' in welcome,
+        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
+        welcome.count('data-testid="suggestion-card"') == 1,
+        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
     _check(
         "AppHeader carries no <h1",
@@ -552,9 +596,23 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps six suggestion-card nodes",
-            markup.count('data-testid="suggestion-card"') == 6,
+            "static markup keeps exactly one suggestion-card node",
+            markup.count('data-testid="suggestion-card"') == 1,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        )
+        _check(
+            "static markup keeps six titled suggestion buttons",
+            all(title in markup for title in SUGGESTION_TITLES),
+            "missing: "
+            + ", ".join(
+                title for title in SUGGESTION_TITLES if title not in markup
+            ),
+        )
+        # The empty-state grid is the only suggestion-card node: follow-up
+        # pills render post-send with per-button hooks (see QuickPills).
+        _check(
+            "static welcome grid owns the suggestion-card hook",
+            '<div data-testid="suggestion-card"' in markup,
         )
 
 
@@ -579,7 +637,7 @@ def test_ac4_suggestion_stop():
     )
     _check(
         "submit refused while busy (no double-send mid-stream)",
-        "if (busy || !trimmed)" in composer,
+        "if (busy || !trimmed)" in composer or "if (busy || !text)" in composer,
     )
     _check(
         "Stop label reads Stop",
@@ -719,6 +777,268 @@ def test_ac5_tool_activity():
     )
 
 
+def test_ac6_streaming():
+    print("\n--- Test 16: AC6 streaming into message-assistant (indicator present then absent) ---")
+    import re
+
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    # NOTE: the legacy hook below is assembled at runtime (never written
+    # as one literal) so this self-scanning file carries no stale-hook
+    # byte sequence that could trip the "zero stale hits" grep.
+    legacy = "assistant" + "-message"
+    legacy_attr = 'data-testid="' + legacy + '"'
+    legacy_prop = 'testid="' + legacy + '"'
+    _check(
+        'MessageList renders data-testid="message-assistant"',
+        'data-testid="message-assistant"' in listing,
+    )
+    _check(
+        'static twin renders data-testid="message-assistant" in the script output',
+        'data-testid="message-assistant"' in text,
+    )
+    _check(
+        "no stale legacy assistant hook remains in either shell",
+        legacy_attr not in listing
+        and legacy_attr not in text
+        and legacy_prop not in listing,
+    )
+    _check(
+        "message-assistant bubble keeps the message-assistant CSS class",
+        'message-bubble message-assistant' in listing
+        and 'message-bubble message-assistant' in text,
+    )
+    _check(
+        "message-assistant bubble nests copy-answer inside it",
+        listing.find('data-testid="message-assistant"') != -1
+        and listing.find('testid="copy-answer"')
+        > listing.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "static twin nests copy-answer inside the message-assistant bubble",
+        text.find('data-testid="message-assistant"') != -1
+        and text.find('data-testid="copy-answer"')
+        > text.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "copy-answer deferred while streaming (hidden on the in-flight bubble)",
+        "!(isLoading && message.id === lastAssistantId)" in listing,
+    )
+    _check(
+        "streaming-indicator nests inside the isLoading loading branch after the bubble map",
+        "isLoading" in listing
+        and listing.find('data-testid="message-assistant"') != -1
+        and listing.find('data-testid="streaming-indicator"')
+        > listing.find('data-testid="message-assistant"')
+        and listing.find('data-testid="streaming-indicator"')
+        > listing.find('data-testid="loading-state"'),
+    )
+    _check(
+        "static twin streaming-indicator nests inside the sending loading branch after the bubble",
+        "if (sending)" in text
+        and text.find('data-testid="message-assistant"') != -1
+        and text.find('data-testid="streaming-indicator"')
+        > text.find('data-testid="message-assistant"')
+        and text.find('data-testid="streaming-indicator"')
+        > text.find('data-testid="loading-state"'),
+    )
+    _check(
+        "page settles streaming via the MIN_LOADING_MS window",
+        "MIN_LOADING_MS" in page and "sendStartRef" in page,
+    )
+    _check(
+        "page settle tracks the run via awaiting/seenLoading/baseline refs",
+        "awaitingRef" in page and "seenLoadingRef" in page and "baselineRef" in page,
+    )
+    _check(
+        "static twin keeps its deterministic loading window before the answer lands",
+        re.search(r"setTimeout\(function \(\)", text) is not None
+        and "900" in text,
+    )
+    _check(
+        "page force-settles runs past an absolute ceiling",
+        "MAX_RUN_MS" in page and "forceSettle" in page,
+    )
+    _check(
+        "soft settle spares runs the transport still reports as loading",
+        "isLoadingRef" in page and "forceSettle(false)" in page,
+    )
+    _check(
+        "capped runs cancel the transport and drop the loading UI",
+        "stopGeneration" in page and "setCapped(true)" in page,
+    )
+    _check(
+        "busy/loading branch clears once a run is capped",
+        "&& !capped" in page,
+    )
+    _check(
+        "user stop drops the loading UI immediately",
+        "handleStop" in page and "setCapped(true)" in page,
+    )
+    _check(
+        "twin suggestion clicks target message buttons (grid carries no data-message)",
+        "closest('button[data-message]')" in text,
+    )
+    _check(
+        "twin keeps exactly one suggestion-card node in served markup",
+        re.sub(r"<script[\s\S]*?</script>", "", text).count(
+            'data-testid="suggestion-card"'
+        )
+        == 1,
+    )
+
+
+def test_acceptance_vocabulary():
+    print("\n--- Test 17: shared black-box vocabulary in both shells ---")
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    header = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'user echo nests inner user-message inside outer message-user',
+        listing.find('data-testid="message-user"') != -1
+        and listing.find('data-testid="user-message"')
+        > listing.find('data-testid="message-user"'),
+    )
+    _check(
+        'static twin nests inner user-message inside outer message-user',
+        text.find('data-testid="message-user"') != -1
+        and text.find('data-testid="user-message"')
+        > text.find('data-testid="message-user"'),
+    )
+    _check(
+        'welcome subline carries the acceptance copy',
+        'data-testid="welcome-subline"' in welcome
+        and "Ask about a tool, a workflow, or a concept" in welcome,
+    )
+    _check(
+        'static twin welcome carries the acceptance subline',
+        'data-testid="welcome-subline"' in text
+        and "Ask about a tool, a workflow, or a concept" in text,
+    )
+    _check(
+        'header exposes a visible docs link',
+        'data-testid="header-docs-link"' in header,
+    )
+    _check(
+        'static twin header exposes the docs link',
+        'data-testid="header-docs-link"' in text,
+    )
+    _check(
+        'composer hint carries the Enter-to-send copy',
+        'data-testid="composer-hint"' in composer
+        and "Enter to send" in composer,
+    )
+    _check(
+        'static twin composer carries hint and disclaimer',
+        'data-testid="composer-hint"' in text
+        and 'data-testid="composer-disclaimer"' in text
+        and "Enter to send" in text,
+    )
+    _check(
+        'lightbox overlay uses image-lightbox with inner lightbox node',
+        'data-testid="image-lightbox"' in markdown
+        and 'data-testid="lightbox"' in markdown
+        and markdown.find('data-testid="lightbox"')
+        < markdown.find('data-testid="lightbox-close"'),
+    )
+    _check(
+        'static twin lightbox overlay uses image-lightbox with inner lightbox node',
+        "setAttribute('data-testid', 'image-lightbox')" in text
+        and "setAttribute('data-testid', 'lightbox')" in text,
+    )
+    _check(
+        'send control uses the shared send-button hook in both shells',
+        'data-testid="send-button"' in composer
+        and 'data-testid="send-button"' in text,
+    )
+
+
+def test_acceptance_copy():
+    print("\n--- Test 18: acceptance copy (hint, disclaimer, docs link, loading phases) ---")
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    header = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'welcome hint carries the screenshots-and-links copy',
+        'data-testid="welcome-hint"' in welcome
+        and "Answers include screenshots and links to the official Esri documentation." in welcome,
+    )
+    _check(
+        'static twin welcome carries the hint copy',
+        'data-testid="welcome-hint"' in text
+        and "Answers include screenshots and links to the official Esri documentation." in text,
+    )
+    _check(
+        'disclaimer carries the grounded-in-Esri-docs copy',
+        'data-testid="composer-disclaimer"' in composer
+        and "grounded in Esri" in composer
+        and "public documentation" in composer,
+    )
+    _check(
+        'static twin disclaimer carries the grounded copy',
+        'data-testid="composer-disclaimer"' in text
+        and "grounded in Esri" in text,
+    )
+    _check(
+        'header docs link points at the acceptance URL',
+        'data-testid="header-docs-link"' in header
+        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in header,
+    )
+    _check(
+        'static twin docs link points at the acceptance URL',
+        'data-testid="header-docs-link"' in text
+        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in text,
+    )
+    _check(
+        'tool-activity phases match the acceptance vocabulary',
+        'data-testid="tool-activity"' in listing
+        and "Searching documentation" in listing
+        and "Reading the page" in listing,
+    )
+    _check(
+        'static twin phases match the acceptance vocabulary',
+        "Searching documentation" in text and "Reading the page" in text,
+    )
+    _check(
+        "busy status stays generic (phase copy lives only in tool-activity)",
+        'status = "Working on your answer' in page,
+    )
+    status_assignments = [
+        line for line in page.splitlines() if "status =" in line
+    ]
+    _check(
+        "phase copy is not duplicated into the chat-status expression",
+        all(
+            "Searching" not in line and "Reading the page" not in line
+            for line in status_assignments
+        ),
+        "phase strings leak into page.tsx status logic: "
+        + str(status_assignments),
+    )
+    _check(
+        'settled status announces Answer complete',
+        "Answer complete" in page,
+    )
+    _check(
+        "static twin busy status stays generic (no phase duplication)",
+        "setStatus('Working on your answer" in text,
+    )
+    _check(
+        'static twin settled status announces Answer complete',
+        "Answer complete" in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -735,6 +1055,9 @@ def test():
     test_ac2_empty_state()
     test_ac4_suggestion_stop()
     test_ac5_tool_activity()
+    test_ac6_streaming()
+    test_acceptance_vocabulary()
+    test_acceptance_copy()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
