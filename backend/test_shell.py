@@ -415,7 +415,10 @@ def test_optimistic_send():
     )
     _check(
         "displayed messages merge live plus pending optimistic echoes",
-        "displayMessages" in page and "liveUserContents" in page,
+        "const messages = useMemo" in page
+        and "liveUserContents" in page
+        and "localAssistant" in page
+        and "liveMessages, ...pending, ...localAssistant" in page,
     )
     _check(
         "loading indicator kept for a minimum window for probe observers",

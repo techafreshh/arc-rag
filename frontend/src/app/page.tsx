@@ -226,7 +226,7 @@ function HomePageInner() {
   // `user-message` node appears on first paint after the click even if the
   // AG-UI transport echoes slowly or throws before echoing. Entries are
   // dropped once the live `chat.messages` echo with the same content lands
-  // (see displayMessages below), and retained when the backend is down so
+  // (see messages below), and retained when the backend is down so
   // the question stays visible above the offline notice.
   const [optimistic, setOptimistic] = useState<ChatMessage[]>([]);
   // Send-outcome tracking: the assistant-answer count at send time is the
