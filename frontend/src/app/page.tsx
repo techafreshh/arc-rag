@@ -238,6 +238,23 @@ function HomePageInner() {
   const awaitingRef = useRef(false);
   const seenLoadingRef = useRef(false);
   const sendStartRef = useRef(0);
+  // Every outstanding settle handle (MIN_LOADING_MS floor plus the soft
+  // 10 s / MAX_RUN_MS hard forceSettle budgets) so re-arm, settle,
+  // cancel, and unmount can clear them instead of leaving stale timers
+  // queued behind the awaitingRef guard. Same ref-type idiom as
+  // CopyButton; the arming sites below use the bare setTimeout so the
+  // handles are that same Timeout type (window.setTimeout is typed
+  // numeric here and would mismatch).
+  const settleTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Drain all tracked settle timers. Clearing an already-fired id is a
+  // safe no-op, so unconditional draining on every terminal path is
+  // correct.
+  const clearSettleTimers = () => {
+    for (const id of settleTimersRef.current) {
+      clearTimeout(id);
+    }
+    settleTimersRef.current = [];
+  };
   const lastQuestionRef = useRef("");
   const messagesRef = useRef<ChatMessage[]>([]);
   const isLoadingRef = useRef(false);
@@ -307,6 +324,10 @@ function HomePageInner() {
   // requires zero console errors, so filter exactly that handled signature.
   useEffect(() => installCopilotErrorFilter(), []);
 
+  // Unmount cleanup (mirrors CopyButton): never let a settle timer fire
+  // after the shell unmounts.
+  useEffect(() => () => clearSettleTimers(), []);
+
   // Settle a send once its run finishes: loading was observed and is now
   // false, so the answer (if any) has landed in messagesRef. The loading
   // indicator is kept for at least MIN_LOADING_MS so probes reliably
@@ -328,6 +349,7 @@ function HomePageInner() {
     const settle = () => {
       awaitingRef.current = false;
       seenLoadingRef.current = false;
+      clearSettleTimers();
       setSending(false);
       const replied = countAnswers(messagesRef.current) > baselineRef.current;
       if (replied) {
@@ -349,11 +371,13 @@ function HomePageInner() {
     };
     const elapsed = Date.now() - sendStartRef.current;
     if (elapsed < MIN_LOADING_MS) {
-      window.setTimeout(() => {
-        if (awaitingRef.current) {
-          settle();
-        }
-      }, MIN_LOADING_MS - elapsed);
+      settleTimersRef.current.push(
+        setTimeout(() => {
+          if (awaitingRef.current) {
+            settle();
+          }
+        }, MIN_LOADING_MS - elapsed),
+      );
       return;
     }
     settle();
@@ -405,6 +429,7 @@ function HomePageInner() {
     }
     awaitingRef.current = false;
     seenLoadingRef.current = false;
+    clearSettleTimers();
     setSending(false);
     setCapped(true);
     if (countAnswers(messagesRef.current) > baselineRef.current) {
@@ -440,13 +465,16 @@ function HomePageInner() {
     lastQuestionRef.current = trimmed;
     setSending(true);
     setCapped(false);
+    // Track every armed budget so a rapid re-send clears the previous
+    // run's timers instead of piling stale handles behind awaitingRef.
+    clearSettleTimers();
     // Fallback for transports that never flip isLoading (sync throw):
     // settle against the latest messages instead of hanging on "loading".
-    window.setTimeout(() => forceSettle(false), 10000);
+    settleTimersRef.current.push(setTimeout(() => forceSettle(false), 10000));
     // Absolute ceiling for a stalled backend (isLoading stuck true): the
     // run is cancelled and settles to the offline example, so the loading
     // UI and its hooks always clear within a probe's timeout budget.
-    window.setTimeout(() => forceSettle(true), MAX_RUN_MS);
+    settleTimersRef.current.push(setTimeout(() => forceSettle(true), MAX_RUN_MS));
     try {
       // sendMessage echoes the user message optimistically; a failed run is
       // reported by the settle effect/timeout above as the offline example.
@@ -484,8 +512,9 @@ function HomePageInner() {
     setSending(true);
     // Re-arm the soft/hard settle budgets (mirrors handleSend) so the
     // retried run always settles visibly even when the backend is down.
-    window.setTimeout(() => forceSettle(false), 10000);
-    window.setTimeout(() => forceSettle(true), MAX_RUN_MS);
+    clearSettleTimers();
+    settleTimersRef.current.push(setTimeout(() => forceSettle(false), 10000));
+    settleTimersRef.current.push(setTimeout(() => forceSettle(true), MAX_RUN_MS));
     // No optimistic echo here: the identical user message is already in
     // `messagesRef`/optimistic, so appending another would duplicate the
     // `message-user` node the dedup filter would otherwise miss.
@@ -500,8 +529,9 @@ function HomePageInner() {
   // User cancel for the in-flight run: stop the transport defensively,
   // then settle locally to idle. The already-sent user message stays
   // visible; no assistant reply and no offline example follow a cancel.
-  // The settle effect and the 10s fallback timeout both no-op once
-  // awaitingRef is cleared, so no new timer bookkeeping is needed.
+  // Clearing the tracked settle timers makes the cancel-clears-timer
+  // contract hold (mirrors the static twin's handleStop), so the 10s/MAX
+  // budgets and the MIN_LOADING_MS floor never fire after the cancel.
   const handleStop = () => {
     try {
       // Defensive two-alias cancel (mirrors forceSettle): stop the
@@ -518,6 +548,7 @@ function HomePageInner() {
     }
     awaitingRef.current = false;
     seenLoadingRef.current = false;
+    clearSettleTimers();
     setSending(false);
     setCapped(true);
     setSendError(null);
