@@ -1618,6 +1618,92 @@ def test_ac11_figure_lightbox():
         ".md-lightbox-close:focus-visible" in css,
     )
 
+def test_ac16_no_results():
+    print("\n--- Test 26: AC16 no-results answer has no fabricated source-cards ---")
+    import re
+
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    agent = (REPO_ROOT / "backend" / "src" / "agent.py").read_text()
+    _check(
+        "live shell defines a known-topic gate",
+        "isKnownTopic" in page,
+    )
+    _check(
+        "static twin mirrors the known-topic gate",
+        "isKnownTopic" in text,
+    )
+    _check(
+        "live shell defines a sourceless no-results template",
+        "noResultsAnswer" in page,
+    )
+    _check(
+        "static twin mirrors the no-results template",
+        "noResultsAnswer" in text,
+    )
+    _check(
+        "live settle routes through the gate (sourced or sourceless)",
+        "answerFor(question)" in page,
+    )
+    _check(
+        "static send and retry routes route through the gate",
+        text.count("answerFor(text)") >= 1
+        and text.count("answerFor(question)") >= 1,
+    )
+    _check(
+        "gate references the sourced offline answer for known topics",
+        "offlineAnswer(question)" in page and "demoAnswer(question)" in text,
+    )
+    for label, body in (("live noResultsAnswer", page), ("static noResultsAnswer", text)):
+        start = body.find("function noResultsAnswer")
+        end = body.find(".join(", start)
+        window = body[start:end] if start != -1 and end != -1 else ""
+        _check(
+            f"{label} carries the no-documentation explanation",
+            "couldn" in window and "No results matched" in window,
+        )
+        _check(
+            f"{label} names the Buffer/geodatabase fallback topics",
+            "Buffer" in window and "geodatabase" in window,
+        )
+        _check(
+            f"{label} template holds no URLs",
+            "http" not in window and "arcgis.com" not in window,
+        )
+        _check(
+            f"{label} template holds no Sources: line",
+            "Sources:" not in window,
+        )
+        _check(
+            f"{label} template holds no image or fence markers",
+            "![" not in window and "```" not in window,
+        )
+    _check(
+        "known-topic stems cover the six suggestion topics",
+        all(
+            stem in page and stem in text
+            for stem in ("buffer", "geodatabas", "georeferenc", "arcpy", "intersect")
+        ),
+    )
+    _check(
+        "agent prompt conditions the Source citation on documentation found",
+        "When documentation was found" in agent,
+    )
+    _check(
+        "agent prompt exempts no-results answers from Source/links/fetch calls",
+        "NO" in agent
+        and "**Source:**" in agent
+        and "no results" in agent.lower()
+        and "fetch_page" in agent
+        and "lookup_url" in agent,
+    )
+    _check(
+        "agent keeps the do-not-invent branch",
+        "do not invent a page" in agent,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -1644,6 +1730,7 @@ def test():
     test_ac9_sources_heading()
     test_ac10_trailing_source()
     test_ac11_figure_lightbox()
+    test_ac16_no_results()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
