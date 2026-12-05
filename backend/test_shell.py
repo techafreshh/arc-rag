@@ -1298,6 +1298,66 @@ def test_ac9_sources_heading():
     )
 
 
+
+def test_ac10_trailing_source():
+    print("\n--- Test 22: AC10 trailing Source line not duplicated as prose ---")
+    import re
+
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        "Markdown scan tracks the lowest trailing-block index",
+        "blockStart" in markdown,
+    )
+    _check(
+        "Markdown scan skips blank lines inside the trailing block",
+        'lines[index].trim() === ""' in markdown
+        and "blockStart = index" in markdown,
+    )
+    _check(
+        "Markdown prose slices off the whole trailing block",
+        "slice(0, blockStart)" in markdown,
+    )
+    _check(
+        "Markdown treats a bare-label bullet as block material",
+        "bare-label" in markdown.lower() or "bare = item" in markdown,
+    )
+    _check(
+        "static twin mirrors the blank-tolerant scan",
+        "blockStart" in text and "slice(0, blockStart)" in text,
+    )
+    _check(
+        "static twin mirrors the bare-label bullet rule",
+        "bare = item" in text,
+    )
+    _check(
+        "offline answer uses the blank-line-after-heading shape",
+        re.search(r'"Sources:",\s*\n\s*"",', page) is not None,
+    )
+    _check(
+        "static twin uses the blank-line-after-heading shape",
+        re.search(r"'Sources:',\s*\n\s*'',", text) is not None,
+    )
+    _check(
+        "both deterministic answers keep the pro/desktop evidence URLs",
+        "pro.arcgis.com" in page
+        and "desktop.arcgis.com" in page
+        and "pro.arcgis.com" in text
+        and "desktop.arcgis.com" in text,
+    )
+    _check(
+        "no-URL-means-no-strip guard intact in the live shell",
+        "if (sources.length === 0)" in markdown
+        and "return { prose: text, sources: [] }" in markdown,
+    )
+    _check(
+        "no-URL-means-no-strip guard intact in the static twin",
+        "if (!sources.length)" in text
+        and "return { prose: text, sources: [] }" in text,
+    )
+
 def test():
     test_testids()
     test_composer_form()
@@ -1320,6 +1380,7 @@ def test():
     test_ac7_typography()
     test_ac8_copy_answer()
     test_ac9_sources_heading()
+    test_ac10_trailing_source()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
