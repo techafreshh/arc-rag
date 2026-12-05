@@ -1206,6 +1206,16 @@ def test_acceptance_copy():
         and "Answers include screenshots and links to the official Esri documentation." in text,
     )
     _check(
+        'composer placeholder carries the ArcGIS Pro-or-ArcMap copy',
+        'data-testid="composer-input"' in composer
+        and "Ask about ArcGIS Pro or ArcMap" in composer,
+    )
+    _check(
+        'static twin composer carries the placeholder copy',
+        'data-testid="composer-input"' in text
+        and "Ask about ArcGIS Pro or ArcMap" in text,
+    )
+    _check(
         'disclaimer carries the grounded-in-Esri-docs copy',
         'data-testid="composer-disclaimer"' in composer
         and "grounded in Esri" in composer

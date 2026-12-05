@@ -47,6 +47,14 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
       'Enter to send',
     );
 
+    // Footer disclaimer copy stays under composer-disclaimer.
+    await expect(page.getByTestId('composer-disclaimer')).toContainText(
+      'Answers are grounded',
+    );
+    await expect(page.getByTestId('composer-disclaimer')).toContainText(
+      'verify important steps',
+    );
+
     const input = page.getByTestId('composer-input');
     const send = page.getByTestId('send-button');
 
@@ -100,6 +108,14 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
     // Hint copy stays under composer-hint.
     await expect(page.getByTestId('composer-hint')).toContainText(
       'Enter to send',
+    );
+
+    // Footer disclaimer copy stays under composer-disclaimer.
+    await expect(page.getByTestId('composer-disclaimer')).toContainText(
+      'Answers are grounded',
+    );
+    await expect(page.getByTestId('composer-disclaimer')).toContainText(
+      'verify important steps',
     );
 
     const input = page.getByTestId('composer-input');

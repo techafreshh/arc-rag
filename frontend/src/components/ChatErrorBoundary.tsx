@@ -44,10 +44,10 @@ export class ChatErrorBoundary extends React.Component<
           <WelcomeState onPick={() => {}} />
           <MessageList messages={[]} isLoading={false} sendError={null} />
         </main>
-        <div className="composer-dock">
+        <footer className="composer-dock">
           <ChatStatus status="Ready" />
           <Composer onSend={() => {}} />
-        </div>
+        </footer>
       </div>
     );
   }
