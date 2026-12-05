@@ -1235,8 +1235,20 @@ def test_acceptance_vocabulary():
         'data-testid="header-docs-link"' in header,
     )
     _check(
+        'header exposes the source tag pill',
+        'data-testid="header-source-tag"' in header
+        and 'data-testid="header-tag"' in header
+        and header.find('data-testid="header-tag"')
+        > header.find('data-testid="header-source-tag"'),
+    )
+    _check(
         'static twin header exposes the docs link',
         'data-testid="header-docs-link"' in text,
+    )
+    _check(
+        'static twin header exposes the source tag pill',
+        'data-testid="header-source-tag"' in text
+        and 'data-testid="header-tag"' in text,
     )
     _check(
         'composer hint carries the Enter-to-send copy',
@@ -2003,7 +2015,7 @@ def test_chat_module_home():
     # Stable testid hooks survive the move: every moved file still
     # carries its literal data-testid contract.
     expected_testids = {
-        "AppHeader.tsx": ["app-header", "header-wordmark", "header-tag", "header-docs-link"],
+        "AppHeader.tsx": ["app-header", "header-wordmark", "header-source-tag", "header-tag", "header-docs-link"],
         "WelcomeState.tsx": ["welcome-state", "welcome-heading", "suggestion-card"],
         "MessageList.tsx": ["message-list", "message-user", "message-assistant", "loading-state"],
         "Composer.tsx": ["composer", "composer-input", "send-button"],

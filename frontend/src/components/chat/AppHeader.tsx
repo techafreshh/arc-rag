@@ -16,8 +16,8 @@ export const AppHeader: React.FC = () => {
           <span data-testid="header-wordmark" className="header-wordmark">
             ArcGIS Documentation Guide
           </span>
-          <span data-testid="header-tag" className="header-tag">
-            Pro · ArcMap
+          <span data-testid="header-source-tag" className="header-tag">
+            <span data-testid="header-tag">Pro · ArcMap</span>
           </span>
         </div>
         <a

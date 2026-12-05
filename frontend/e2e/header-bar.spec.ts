@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // PRD 7.1 header bar: both shells expose a compact sticky blurred 64px
-// bar with a wordmark, a Pro·ArcMap tag, and the acceptance docs link.
+// bar with a wordmark, a Pro·ArcMap source tag, and the acceptance docs link.
 // Hook vocabulary is anchored to this checkout only (see
 // playwright.config.ts header): app-header, header-wordmark,
-// header-tag, header-docs-link.
+// header-source-tag, header-tag, header-docs-link.
 
 const ACCEPTANCE_HREF = 'https://pro.arcgis.com/en-us/pro-app/latest/';
 
@@ -15,6 +15,7 @@ interface HeaderMeasurement {
   backdropFilter: string;
   wordmark: string | null;
   tag: string | null;
+  sourceTag: string | null;
   docsHref: string | null;
   docsVisible: boolean;
   tabbableDocsFirst: boolean;
@@ -34,6 +35,9 @@ async function measureHeader(page: Page): Promise<HeaderMeasurement> {
       '[data-testid="header-wordmark"]',
     );
     const tag = document.querySelector('[data-testid="header-tag"]');
+    const sourceTag = document.querySelector(
+      '[data-testid="header-source-tag"]',
+    );
     const docs = document.querySelector(
       '[data-testid="header-docs-link"]',
     ) as HTMLAnchorElement | null;
@@ -55,6 +59,7 @@ async function measureHeader(page: Page): Promise<HeaderMeasurement> {
       backdropFilter: style.backdropFilter,
       wordmark: wordmark ? wordmark.textContent?.trim() ?? null : null,
       tag: tag ? tag.textContent?.trim() ?? null : null,
+      sourceTag: sourceTag ? sourceTag.textContent?.trim() ?? null : null,
       docsHref: docs ? docs.getAttribute('href') : null,
       docsVisible: docs ? docs.getBoundingClientRect().width > 0 : false,
       tabbableDocsFirst,
@@ -69,6 +74,7 @@ test('PRD 7.1 header is a sticky blurred 64px bar with wordmark, tag, docs link'
   await expect(page.getByTestId('app-header')).toBeVisible();
   await expect(page.getByTestId('header-wordmark')).toBeVisible();
   await expect(page.getByTestId('header-tag')).toBeVisible();
+  await expect(page.getByTestId('header-source-tag')).toBeVisible();
   await expect(page.getByTestId('header-docs-link')).toBeVisible();
 
   const m = await measureHeader(page);
@@ -79,6 +85,7 @@ test('PRD 7.1 header is a sticky blurred 64px bar with wordmark, tag, docs link'
   expect(m.backdropFilter).toContain('blur');
   expect(m.wordmark).toBe('ArcGIS Documentation Guide');
   expect(m.tag).toMatch(/Pro\s*·\s*ArcMap/);
+  expect(m.sourceTag).toMatch(/Pro\s*·\s*ArcMap/);
   expect(m.docsHref).toBe(ACCEPTANCE_HREF);
   expect(m.docsVisible).toBe(true);
   expect(m.tabbableDocsFirst).toBe(true);
