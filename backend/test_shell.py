@@ -70,9 +70,10 @@ def test_composer_form():
     text = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check("Composer contains a <form", "<form" in text)
     _check(
-        "Composer input is an editable text node (contenteditable composer-input)",
-        "contentEditable" in text
-        and 'data-testid="composer-input"' in text,
+        "Composer input is a native textarea (textarea composer-input)",
+        "<textarea" in text
+        and 'data-testid="composer-input"' in text
+        and "placeholder" in text,
     )
     _check(
         "Composer input exposes a placeholder for the empty state",
@@ -81,9 +82,10 @@ def test_composer_form():
     _check('Composer has a submit button (type="submit")', 'type="submit"' in text)
     _check("Send button disabled on empty input", "disabled=" in text)
     _check(
-        "Send stays keyboard-focusable while empty (aria-disabled, no disabled attr)",
-        ("aria-disabled={!trimmed}" in text or "aria-disabled={!trimmed || busy}" in text)
-        and re.search(r"(?<![\w-])disabled=", text) is None,
+        "Send uses the native disabled mirror (disabled + aria-disabled)",
+        "disabled={isDisabled}" in text
+        and "aria-disabled={isDisabled}" in text
+        and "const isDisabled = !trimmed || busy" in text,
     )
     _check(
         "Empty submit refused in the submit guard",
@@ -632,8 +634,9 @@ def test_ac4_suggestion_stop():
         "busy &&" in composer and 'data-testid="stop-button"' in composer,
     )
     _check(
-        "Send is dimmed for the whole run (busy OR-ed into aria-disabled)",
-        "aria-disabled={!trimmed || busy}" in composer,
+        "Send is dimmed for the whole run (busy OR-ed into isDisabled)",
+        "isDisabled = !trimmed || busy" in composer
+        and "aria-disabled={isDisabled}" in composer,
     )
     _check(
         "submit refused while busy (no double-send mid-stream)",
@@ -644,8 +647,8 @@ def test_ac4_suggestion_stop():
         re.search(r">\s*Stop\s*</button>", composer) is not None,
     )
     _check(
-        "Composer keeps no disabled attribute (aria-disabled idiom only)",
-        re.search(r"(?<![\\w-])disabled=", composer) is None,
+        "Composer disables Send natively while empty or busy",
+        "disabled={isDisabled}" in composer,
     )
     _check(
         "page passes busy/onStop into Composer",
@@ -688,7 +691,9 @@ def test_ac4_suggestion_stop():
     )
     _check(
         "static Send dimmed for the whole sending window",
-        "(empty || sending)" in text,
+        "empty || sending" in text
+        and "sendEl.disabled = disabled" in text
+        and "setAttribute('aria-disabled', disabled" in text,
     )
     _check(
         "static twin logs nothing (zero-console-error contract kept)",
