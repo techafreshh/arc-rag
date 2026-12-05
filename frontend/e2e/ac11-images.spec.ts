@@ -8,7 +8,7 @@ import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 // playwright.config.ts header): composer, composer-input, send-button,
 // message-assistant, figure, md-figcaption, image-lightbox, lightbox,
 // lightbox-close, chat-status. Figure/lightbox classes mirror
-// frontend/src/components/Markdown.tsx: md-figure-button, md-img,
+// frontend/src/components/chat/Markdown.tsx: md-figure-button, md-img,
 // md-img-fallback.
 
 const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
