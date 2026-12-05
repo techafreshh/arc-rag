@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "e2e:ac6": "playwright test e2e/ac6-streaming.spec.ts"
+    "e2e:ac6": "playwright test e2e/ac6-streaming.spec.ts",
+    "e2e:ac7": "playwright test e2e/ac7-typography.spec.ts"
   },
   "dependencies": {
     "@copilotkit/react-core": "^1.8.0",
