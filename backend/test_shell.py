@@ -1162,6 +1162,80 @@ def test_ac7_typography():
     )
 
 
+def test_ac8_copy_answer():
+    print("\n--- Test 20: AC8 copy-answer copies text and shows Copied ---")
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'message-assistant bubble nests testid="copy-answer" inside it',
+        listing.find('data-testid="message-assistant"') != -1
+        and listing.find('testid="copy-answer"')
+        > listing.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "copy-answer deferred until the run settles (hidden on the in-flight bubble)",
+        "!(isLoading && message.id === lastAssistantId)" in listing,
+    )
+    _check(
+        "copy-answer copies the full answer markdown",
+        "text={message.content}" in listing,
+    )
+    _check(
+        'copy control reads Copy then flips to "Copied"',
+        '"Copied"' in copy and '"Copy"' in copy,
+    )
+    _check(
+        "copy feedback is optimistic (shows Copied even when the clipboard write fails)",
+        "setCopied(true)" in copy and "if (!ok)" not in copy,
+    )
+    _check(
+        "copy tries the clipboard first with an execCommand fallback",
+        "navigator.clipboard.writeText" in copy
+        and 'execCommand("copy")' in copy,
+    )
+    _check(
+        "copy exposes the Copied state to assistive tech",
+        'aria-label={copied ? "Copied"' in copy
+        and 'aria-live="polite"' in copy,
+    )
+    _check(
+        "copy-answer reverts after 2000ms",
+        "2000" in copy,
+    )
+    _check(
+        "static twin nests copy-answer inside the message-assistant bubble",
+        text.find('data-testid="message-assistant"') != -1
+        and text.find('data-testid="copy-answer"')
+        > text.find('data-testid="message-assistant"'),
+    )
+    _check(
+        "static twin copy-answer carries the full answer text",
+        'data-copy="' in text and "escapeHtml(message.content)" in text,
+    )
+    _check(
+        "static twin copy-answer reads Copy then flips to Copied with a 2000ms revert",
+        'data-testid="copy-answer"' in text
+        and "'Copied'" in text
+        and "2000" in text,
+    )
+    _check(
+        "static twin copy exposes the Copied state to assistive tech",
+        'aria-label' in text and "'Copied'" in text,
+    )
+    _check(
+        "static twin copy tries the clipboard first with an execCommand fallback",
+        "navigator.clipboard.writeText" in text
+        and "execCommand('copy')" in text,
+    )
+    _check(
+        "answer copy keeps its spacing and focus hooks",
+        ".md-copy-answer" in css and ".copy-button:focus-visible" in css,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -1182,6 +1256,7 @@ def test():
     test_acceptance_vocabulary()
     test_acceptance_copy()
     test_ac7_typography()
+    test_ac8_copy_answer()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

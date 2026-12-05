@@ -16,7 +16,8 @@ import { defineConfig, devices } from '@playwright/test';
 // message-user, user-message, loading-state, streaming-indicator,
 // tool-activity, message-assistant, copy-answer, chat-status).
 // message-assistant / streaming-indicator / copy-answer carry the AC6
-// present-then-absent sequence this spec proves; send-button /
+// present-then-absent sequence this spec proves, and copy-answer carries
+// the AC8 click-to-Copied proof; send-button /
 // message-user / welcome-subline / composer-hint / header-docs-link /
 // image-lightbox are the shared shell vocabulary the black-box suite
 // queries, so both shells expose them verbatim.
