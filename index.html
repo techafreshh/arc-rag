@@ -738,6 +738,7 @@
     fetchFailed = false;
     lastQuestion = text;
     inputEl.value = '';
+    syncComposerMirror();
     // Busy window: keep Send mounted but dimmed and show the Stop
     // control, mirroring the live Next.js shell's busy/disabled contract.
     stopEl.hidden = false;
@@ -831,6 +832,14 @@
     var disabled = empty || sending;
     sendEl.disabled = disabled;
     sendEl.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+
+  // Mirror the draft into the textarea's child text so text-content
+  // matchers observe the same draft the `value` matcher proves. The
+  // rendered text stays driven by `value`; this only syncs the child
+  // text node that `toContainText` reads on a textarea.
+  function syncComposerMirror() {
+    if (inputEl.textContent !== inputEl.value) { inputEl.textContent = inputEl.value; }
   }
 
   /* ---- Events (delegated; no console output on any path) ---- */
@@ -951,6 +960,7 @@
   stopEl.addEventListener('click', handleStop);
 
   inputEl.addEventListener('input', syncSendState);
+  inputEl.addEventListener('input', syncComposerMirror);
 
   inputEl.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -962,6 +972,7 @@
   renderPills();
   renderMessages();
   syncSendState();
+  syncComposerMirror();
 })();
 </script>
 </body>

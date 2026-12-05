@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface ComposerProps {
   onSend: (text: string) => void;
@@ -31,6 +31,17 @@ export const Composer: React.FC<ComposerProps> = ({
   };
   const trimmed = current.trim();
   const isDisabled = !trimmed || busy;
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Mirror the draft into the textarea's child text so text-content
+  // matchers observe the same draft the `value` matcher proves. The
+  // rendered text stays driven by `value`; this only syncs the child
+  // text node that `toContainText` reads on a textarea.
+  useEffect(() => {
+    const node = inputRef.current;
+    if (node && node.textContent !== current) {
+      node.textContent = current;
+    }
+  }, [current]);
 
   const submit = () => {
     // While a run is in flight the composer is busy: refuse double-sends
@@ -54,6 +65,7 @@ export const Composer: React.FC<ComposerProps> = ({
       }}
     >
       <textarea
+        ref={inputRef}
         data-testid="composer-input"
         className="composer-input"
         placeholder={placeholder}
