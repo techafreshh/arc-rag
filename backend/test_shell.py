@@ -1407,6 +1407,10 @@ def test_ac7_typography():
         'testid="copy-code"' in markdown and "CopyButton" in markdown,
     )
     _check(
+        'code blocks wire testid="code-block" on the md-code container',
+        'testid="code-block"' in markdown and 'md-code' in markdown,
+    )
+    _check(
         "code blocks carry the fence language class",
         'language-' in markdown,
     )
@@ -1436,6 +1440,10 @@ def test_ac7_typography():
     _check(
         "barrel renders block code as md-code with language passthrough",
         "md-code" in barrel and "language-" in barrel,
+    )
+    _check(
+        'barrel wires testid="code-block" on the md-code container',
+        'testid="code-block"' in barrel and "md-code" in barrel,
     )
     _check(
         "offlineAnswer carries a ### heading",
@@ -1486,6 +1494,10 @@ def test_ac7_typography():
     _check(
         'static twin wires copy-code with Copied feedback',
         'data-testid="copy-code"' in text and "Copied" in text,
+    )
+    _check(
+        'static twin wires code-block on the md-code container',
+        'data-testid="code-block"' in text and "md-code" in text,
     )
     _check(
         "static twin renders md-h, md-list, and md-inline-code",

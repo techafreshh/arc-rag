@@ -69,6 +69,16 @@ test.describe('AC7 markdown typography with copy-code/Copied', () => {
     ).toBeAttached();
     await expect(page.getByTestId('source-card').first()).toBeVisible();
 
+    // code-block container wraps the fenced block with copy-code nested inside.
+    const codeBlock = assistant.getByTestId('code-block');
+    await expect(codeBlock.first()).toBeVisible();
+    await expect(
+      codeBlock.first().locator('code.language-python'),
+    ).toBeAttached();
+    await expect(
+      codeBlock.first().getByTestId('copy-code'),
+    ).toBeVisible();
+
     // copy-code reads Copy, then flips to Copied on click.
     const copyCode = assistant.getByTestId('copy-code');
     await expect(copyCode.first()).toBeVisible();
@@ -128,6 +138,16 @@ test.describe('AC7 markdown typography with copy-code/Copied', () => {
       assistant.first().getByTestId('figure').first(),
     ).toBeAttached();
     await expect(page.getByTestId('source-card').first()).toBeVisible();
+
+    // code-block container wraps the fenced block with copy-code nested inside.
+    const liveCodeBlock = assistant.first().getByTestId('code-block');
+    await expect(liveCodeBlock.first()).toBeVisible();
+    await expect(
+      liveCodeBlock.first().locator('code.language-python'),
+    ).toBeAttached();
+    await expect(
+      liveCodeBlock.first().getByTestId('copy-code'),
+    ).toBeVisible();
 
     // copy-code reads Copy, then flips to Copied on click.
     const copyCode = assistant.first().getByTestId('copy-code');
