@@ -20,7 +20,8 @@ import { defineConfig, devices } from '@playwright/test';
 // the AC8 click-to-Copied proof; send-button /
 // message-user / welcome-subline / composer-hint / header-docs-link /
 // image-lightbox are the shared shell vocabulary the black-box suite
-// queries, so both shells expose them verbatim.
+// queries, so both shells expose them verbatim. composer-hint carries the
+// AC12 `Enter to send` copy next to the composer.
 export default defineConfig({
   testDir: './e2e',
   // Default timeouts are sufficient: the twin answers in ~900 ms and the
