@@ -40,6 +40,12 @@ export const ChatImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({
       if (event.key === "Escape") {
         closeAndRestore();
       }
+      // Pin Tab onto the dialog's only focusable control so focus
+      // cannot escape behind the aria-modal overlay.
+      if (event.key === "Tab") {
+        event.preventDefault();
+        closeRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

@@ -225,6 +225,13 @@ function Lightbox({
       if (event.key === "Escape") {
         onClose();
       }
+      // Pin Tab onto the dialog's only focusable control: the close
+      // button keeps focus so keyboard users cannot Tab behind an
+      // aria-modal overlay with nothing to land on.
+      if (event.key === "Tab") {
+        event.preventDefault();
+        closeRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
