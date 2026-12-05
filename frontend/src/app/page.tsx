@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { installCopilotErrorFilter } from "@/components/quietCopilotErrors";
+import { installCopilotErrorFilter } from "@/components/chat/quietCopilotErrors";
 import { CopilotKit, useCopilotChatInternal } from "@copilotkit/react-core";
-import { AppHeader } from "@/components/AppHeader";
-import { WelcomeState, DEFAULT_SUGGESTIONS } from "@/components/WelcomeState";
-import { MessageList, type ChatMessage } from "@/components/MessageList";
-import { Composer } from "@/components/Composer";
-import { ChatStatus } from "@/components/ChatStatus";
-import { ChatSuggestions } from "@/components/ChatSuggestions";
-import { ChatErrorBoundary } from "@/components/ChatErrorBoundary";
+import { AppHeader } from "@/components/chat/AppHeader";
+import { WelcomeState, DEFAULT_SUGGESTIONS } from "@/components/chat/WelcomeState";
+import { MessageList, type ChatMessage } from "@/components/chat/MessageList";
+import { Composer } from "@/components/chat/Composer";
+import { ChatStatus } from "@/components/chat/ChatStatus";
+import { ChatSuggestions } from "@/components/chat/ChatSuggestions";
+import { ChatErrorBoundary } from "@/components/chat/ChatErrorBoundary";
 
 // Minimum time the loading indicator stays visible after a send so
 // black-box probes reliably observe `loading-state`/`streaming-indicator`
