@@ -1618,6 +1618,140 @@ def test_ac11_figure_lightbox():
         ".md-lightbox-close:focus-visible" in css,
     )
 
+def test_ac17_keyboard():
+    print("\n--- Test 27: AC17 keyboard-only reach with visible focus ring ---")
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    image = (COMPONENTS_DIR / "ChatImage.tsx").read_text()
+    link = (COMPONENTS_DIR / "ChatLink.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    ring_selectors = [
+        ".suggestion-card:focus-visible",
+        ".copy-button:focus-visible",
+        ".md-link:focus-visible",
+        ".composer-input:focus-visible",
+        ".composer-send:focus-visible",
+        ".composer-stop:focus-visible",
+        ".md-source-card:focus-visible",
+        ".md-figure-button:focus-visible",
+        ".md-lightbox-close:focus-visible",
+        ".retry-button:focus-visible",
+        ".jump-to-latest:focus-visible",
+        ".app-docs-link:focus-visible",
+    ]
+    for selector in ring_selectors:
+        _check(
+            f"globals.css rings {selector}",
+            selector in css,
+        )
+    for selector in ring_selectors:
+        _check(
+            f"static twin <style> rings {selector}",
+            selector in style,
+        )
+    _check(
+        "ChatLink renders with the shared md-link class",
+        'className="md-link"' in link,
+    )
+    _check(
+        "ChatLink is a native anchor opening externally",
+        "<a" in link and 'target="_blank"' in link,
+    )
+    _check(
+        "WelcomeState suggestions are native buttons",
+        "<button" in welcome and "suggestion-card" in welcome,
+    )
+    _check(
+        "QuickPills follow-ups are native buttons",
+        "<button" in page and 'data-testid="suggestion-card"' in page,
+    )
+    _check(
+        "Markdown figure thumbnail is a native button",
+        "<button" in markdown and "md-figure-button" in markdown,
+    )
+    _check(
+        "Markdown source cards are native anchors",
+        "<a" in markdown and 'data-testid="source-card"' in markdown,
+    )
+    _check(
+        "ChatImage thumbnail is a native button",
+        "<button" in image and "md-figure-button" in image,
+    )
+    _check(
+        "ChatImage lightbox close is a native button",
+        "<button" in image and 'data-testid="lightbox-close"' in image,
+    )
+    _check(
+        "Composer input is a native textarea",
+        "<textarea" in composer and 'data-testid="composer-input"' in composer,
+    )
+    _check(
+        "Composer send is a native submit button",
+        'type="submit"' in composer
+        and 'data-testid="send-button"' in composer,
+    )
+    _check(
+        "Composer stop is a native button",
+        'type="button"' in composer
+        and 'data-testid="stop-button"' in composer,
+    )
+    _check(
+        "Markdown dialog autofocuses its close control",
+        "closeRef.current?.focus()" in markdown,
+    )
+    _check(
+        "Markdown dialog closes on Escape with opener focus return",
+        '"Escape"' in markdown
+        and "openerRef" in markdown
+        and ".focus()" in markdown
+        and "event.currentTarget" in markdown,
+    )
+    _check(
+        "Markdown dialog pins Tab onto the close control",
+        '"Tab"' in markdown
+        and "preventDefault" in markdown
+        and "closeRef.current?.focus()" in markdown,
+    )
+    _check(
+        "ChatImage dialog autofocuses its close control",
+        "closeRef.current?.focus()" in image,
+    )
+    _check(
+        "ChatImage dialog closes on Escape with trigger focus return",
+        '"Escape"' in image
+        and "triggerRef" in image
+        and ".focus()" in image,
+    )
+    _check(
+        "ChatImage dialog pins Tab onto the close control",
+        '"Tab"' in image
+        and "preventDefault" in image
+        and "closeRef.current?.focus()" in image,
+    )
+    _check(
+        "static twin autofocuses the lightbox close control",
+        "close.focus()" in text,
+    )
+    _check(
+        "static twin closes the lightbox on Escape with trigger focus return",
+        "'Escape'" in text
+        and "lastFigureTrigger" in text
+        and ".focus()" in text,
+    )
+    _check(
+        "static twin pins Tab onto the lightbox close control",
+        "'Tab'" in text
+        and "preventDefault" in text
+        and 'data-testid="lightbox-close"' in text,
+    )
+
+
 def test_ac16_no_results():
     print("\n--- Test 26: AC16 no-results answer has no fabricated source-cards ---")
     import re
@@ -1730,6 +1864,7 @@ def test():
     test_ac9_sources_heading()
     test_ac10_trailing_source()
     test_ac11_figure_lightbox()
+    test_ac17_keyboard()
     test_ac16_no_results()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:

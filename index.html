@@ -160,7 +160,7 @@
     font-size: 0.75rem; line-height: 1.5rem; color: #334155; background: #fff; cursor: pointer;
   }
   .copy-button:hover { background: #f1f5f9; }
-  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .retry-button:focus-visible, .copy-button:focus-visible,
+  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-input:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .retry-button:focus-visible, .copy-button:focus-visible,
   .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-lightbox-close:focus-visible, .md-link:focus-visible, .jump-to-latest:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
@@ -807,6 +807,14 @@
   });
 
   document.addEventListener('keydown', function (event) {
+    // Pin Tab onto the dialog's only focusable control while the
+    // aria-modal lightbox is open so focus cannot escape behind it.
+    if (event.key === 'Tab' && document.querySelector('[data-testid="image-lightbox"]')) {
+      event.preventDefault();
+      var closeBtn = document.querySelector('[data-testid="lightbox-close"]');
+      if (closeBtn) { try { closeBtn.focus(); } catch (e) {} }
+      return;
+    }
     if (event.key === 'Escape') { closeLightbox(); }
   });
 

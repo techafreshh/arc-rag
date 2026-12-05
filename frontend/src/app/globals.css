@@ -499,6 +499,7 @@ ol.md-list {
 .welcome-pill:focus-visible,
 .suggestion-card:focus-visible,
 .app-docs-link:focus-visible,
+.composer-input:focus-visible,
 .composer-send:focus-visible,
 .composer-stop:focus-visible,
 .retry-button:focus-visible,

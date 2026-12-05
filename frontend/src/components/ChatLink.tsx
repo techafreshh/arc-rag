@@ -10,7 +10,7 @@ export const ChatLink: React.FC<React.AnchorHTMLAttributes<HTMLAnchorElement>> =
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-sky-700 underline hover:text-sky-900"
+      className="md-link"
       {...props}
     >
       {children}
