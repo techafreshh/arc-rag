@@ -94,6 +94,7 @@ async function checkDesktopLayout(
 
   // Centered 760px column, sticky dock, no overflow.
   let layout = await measureLayout(page);
+  expect(layout.width).toBeGreaterThanOrEqual(759);
   expect(layout.width).toBeLessThanOrEqual(761);
   expect(Math.abs(layout.left - layout.right)).toBeLessThanOrEqual(2);
   expect(layout.position).toBe('sticky');
@@ -110,6 +111,8 @@ async function checkDesktopLayout(
     }
   });
   layout = await measureLayout(page);
+  expect(layout.width).toBeGreaterThanOrEqual(759);
+  expect(layout.width).toBeLessThanOrEqual(761);
   expect(layout.position).toBe('sticky');
   expect(layout.bottom).toBe('0px');
   expect(layout.dockTop).toBeGreaterThanOrEqual(0);
