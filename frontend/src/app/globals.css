@@ -452,6 +452,7 @@ ol.md-list {
 .md-source-card:focus-visible,
 .md-sources-heading:focus-visible,
 .md-figure-button:focus-visible,
+.md-lightbox-close:focus-visible,
 .md-link:focus-visible {
   outline: 2px solid rgb(14 165 233);
   outline-offset: 2px;
