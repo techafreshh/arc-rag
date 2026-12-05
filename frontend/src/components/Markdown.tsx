@@ -349,6 +349,9 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
       ))}
       {sources.length > 0 && (
         <div className="md-sources">
+          <div data-testid="sources-heading" className="md-sources-heading">
+            Sources:
+          </div>
           {sources.map((source) => (
             <a
               key={source.url}

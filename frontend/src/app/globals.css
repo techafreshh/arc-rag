@@ -450,6 +450,7 @@ ol.md-list {
 .composer-stop:focus-visible,
 .copy-button:focus-visible,
 .md-source-card:focus-visible,
+.md-sources-heading:focus-visible,
 .md-figure-button:focus-visible,
 .md-link:focus-visible {
   outline: 2px solid rgb(14 165 233);
@@ -528,6 +529,12 @@ ol.md-list {
   gap: 0.375rem;
   margin-top: 0.625rem;
   min-width: 0;
+}
+
+.md-sources-heading {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted, rgb(100 116 139));
 }
 
 .md-source-card {
