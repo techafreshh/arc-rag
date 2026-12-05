@@ -1,0 +1,131 @@
+import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
+
+// AC6: sending a message streams the answer into a `message-assistant`
+// bubble while `streaming-indicator` is present, then the indicator
+// disappears and the `copy-answer` control appears.
+//
+// Hook vocabulary is anchored to this checkout only (see
+// playwright.config.ts header): composer, composer-input, composer-send,
+// user-message, loading-state, streaming-indicator, tool-activity,
+// message-assistant, copy-answer, chat-status, suggestion-card.
+
+const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
+
+async function collectConsoleErrors(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error') {
+      errors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err: Error) => {
+    errors.push(String(err));
+  });
+  return errors;
+}
+
+test.describe('AC6 streaming into message-assistant', () => {
+  test('static twin: indicator present, then message-assistant streams in, then indicator absent with copy-answer', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'static-twin',
+      'static-twin project only',
+    );
+    const errors = await collectConsoleErrors(page);
+
+    await page.goto('/');
+    await expect(page.getByTestId('composer')).toBeVisible();
+    await expect(page.getByTestId('composer-input')).toBeVisible();
+    await expect(page.getByTestId('chat-status')).toBeVisible();
+
+    await page.getByTestId('composer-input').fill(QUESTION);
+    await page.getByTestId('composer-send').click();
+
+    // The optimistic user echo lands on the first paint after send.
+    await expect(page.getByTestId('user-message').last()).toContainText(
+      QUESTION,
+    );
+
+    // Indicator PRESENT: the loading branch mounts while the answer
+    // is still in flight (deterministic 900 ms window in the twin).
+    await expect(page.getByTestId('loading-state')).toBeVisible();
+    await expect(page.getByTestId('streaming-indicator')).toBeVisible();
+    await expect(page.getByTestId('tool-activity')).toBeVisible();
+
+    // The answer streams into the message-assistant bubble.
+    const assistant = page.getByTestId('message-assistant');
+    await expect(assistant).toBeVisible({ timeout: 15_000 });
+    await expect(assistant).not.toBeEmpty();
+    await expect(assistant).toContainText('illustrative example');
+
+    // Indicator ABSENT: the loading branch unmounts once the answer
+    // has landed.
+    await expect(page.getByTestId('loading-state')).toHaveCount(0);
+    await expect(page.getByTestId('streaming-indicator')).toHaveCount(0);
+
+    // copy-answer is deferred until the stream settles: it renders
+    // inside the message-assistant bubble only after loading ends.
+    const copy = page.getByTestId('copy-answer');
+    await expect(copy).toBeVisible();
+    await expect(copy).toHaveText('Copy');
+    await expect(page.getByTestId('chat-status')).toContainText(
+      'Answer ready.',
+    );
+
+    expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
+  });
+
+  test('nextjs live shell: loading shows then settles honestly without a backend', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'nextjs-live',
+      'nextjs-live project only',
+    );
+    const errors = await collectConsoleErrors(page);
+
+    await page.goto('/');
+    await expect(page.getByTestId('composer')).toBeVisible();
+    await expect(page.getByTestId('composer-input')).toBeVisible();
+    // Six suggestion cards keep the empty-state contract on the live shell.
+    await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
+
+    await page.getByTestId('composer-input').fill(QUESTION);
+    await page.getByTestId('composer-send').click();
+
+    // The optimistic user echo lands on the first paint after send.
+    await expect(page.getByTestId('user-message').last()).toContainText(
+      QUESTION,
+    );
+
+    // Loading becomes visible (MIN_LOADING_MS floor keeps it observable
+    // even when the backend fails fast).
+    await expect(page.getByTestId('loading-state')).toBeVisible();
+    await expect(page.getByTestId('streaming-indicator')).toBeVisible();
+
+    // Settle: either a streamed assistant bubble (backend provisioned)
+    // or the honest offline notice in chat-status (no backend). Never a
+    // fabricated answer, never a hang.
+    await expect(page.getByTestId('loading-state')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    await expect(page.getByTestId('streaming-indicator')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    const assistant = page.getByTestId('message-assistant');
+    const status = page.getByTestId('chat-status');
+    await expect(
+      status,
+      'live shell settles to an answer or the offline notice',
+    ).toContainText(/Answer ready|documentation backend is unavailable/, {
+      timeout: 30_000,
+    });
+    if ((await assistant.count()) > 0) {
+      await expect(assistant.first()).not.toBeEmpty();
+      await expect(page.getByTestId('copy-answer').first()).toBeVisible();
+    }
+
+    expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
+  });
+});
