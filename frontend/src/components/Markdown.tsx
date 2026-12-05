@@ -51,6 +51,20 @@ function isSourceLine(line: string): boolean {
   if (/^sources?:\s*(\[.+|https?:\/\/\S+)/i.test(text)) {
     return true;
   }
+  // A bullet/numbered item holding only the bare label ("- Sources:",
+  // "1. Source:") is trailing-block material, not a terminator.
+  const item = text
+    .replace(/^[-*\u2022]\s+/, "")
+    .replace(/^\d+[.)]\s+/, "");
+  if (item !== text) {
+    const bare = item
+      .replace(/^[*_]{1,3}/, "")
+      .replace(/[*_]{1,3}:?$/, ":")
+      .replace(/:[*_]{1,3}$/, ":");
+    if (/^sources?:\s*$/i.test(bare)) {
+      return true;
+    }
+  }
   if (/^[-*\u2022]\s*(\[.+|https?:\/\/\S+)/.test(text)) {
     return true;
   }
@@ -69,6 +83,11 @@ function isSourceLine(line: string): boolean {
 /**
  * Split trailing "Source:"/"Sources:" material off the answer so it renders
  * once as source cards instead of duplicated prose.
+ *
+ * The backward scan is blank-tolerant: the natural LLM shape puts a blank
+ * line between the `Sources:` heading and its bullets, so blank lines
+ * inside the trailing block are skipped (the lowest block index is tracked)
+ * while the strip still commits only when at least one URL is extracted.
  */
 export function extractSources(text: string): ExtractedSources {
   const lines = text.split("\n");
@@ -78,7 +97,19 @@ export function extractSources(text: string): ExtractedSources {
   }
   const collected: string[] = [];
   let index = end;
-  while (index >= 0 && isSourceLine(lines[index])) {
+  let blockStart = end + 1;
+  while (index >= 0) {
+    if (lines[index].trim() === "") {
+      // Blank separator inside the trailing block (e.g. between the
+      // heading and its bullets): keep scanning upward.
+      blockStart = index;
+      index -= 1;
+      continue;
+    }
+    if (!isSourceLine(lines[index])) {
+      break;
+    }
+    blockStart = index;
     collected.unshift(lines[index]);
     index -= 1;
   }
@@ -105,7 +136,7 @@ export function extractSources(text: string): ExtractedSources {
     return { prose: text, sources: [] };
   }
   const prose = lines
-    .slice(0, index + 1)
+    .slice(0, blockStart)
     .join("\n")
     .replace(/\s+$/, "");
   return { prose, sources: dedupeSources(sources) };
