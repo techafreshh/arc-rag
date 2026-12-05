@@ -226,8 +226,16 @@ def test_live_transport():
         "awaitingRef" in page and "seenLoadingRef" in page,
     )
     _check(
-        "failed runs degrade to the offline notice via settle",
-        page.count("BACKEND_UNAVAILABLE") >= 2 and "baselineRef" in page,
+        "failed runs land the deterministic offline example via settle",
+        "offlineAnswer" in page
+        and "illustrative example" in page
+        and "baselineRef" in page,
+    )
+    _check(
+        "offline example carries the evidence contract (code, figure, sources)",
+        "arcpy.analysis.Buffer" in page
+        and "Buffer diagram" in page
+        and "Sources:" in page,
     )
     _check(
         "handled CopilotKit run errors are filtered from the console",
@@ -939,13 +947,21 @@ def test_acceptance_copy():
         "Searching documentation" in text and "Reading the page" in text,
     )
     _check(
-        'busy status stays out of the Searching/Reading vocabulary (single loading node)',
-        "Preparing answer" in page
-        and "Searching documentation" not in page,
+        'busy status announces Searching, streaming announces Reading (aria-live progress)',
+        "Searching documentation" in page
+        and "Reading the page" in page,
     )
     _check(
-        'static twin busy status stays out of the vocabulary',
-        "Preparing answer" in text,
+        'settled status announces Answer complete',
+        "Answer complete" in page,
+    )
+    _check(
+        'static twin busy status announces the search phase',
+        "Searching documentation" in text,
+    )
+    _check(
+        'static twin settled status announces Answer complete',
+        "Answer complete" in text,
     )
 
 

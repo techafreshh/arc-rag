@@ -129,9 +129,10 @@ type InlineNode =
 
 function parseInline(input: string): InlineNode[] {
   const nodes: InlineNode[] = [];
-  // images, links, inline code, then bare URLs
+  // images (https + self-contained data-URI diagrams like the offline
+  // example), links, inline code, then bare URLs
   const token =
-    /!\[([^\]]*)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
+    /!\[([^\]]*)\]\((https?:[^)\s]+|data:image\/[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|`([^`]+)`|(https?:\/\/[^\s)]+)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = token.exec(input)) !== null) {

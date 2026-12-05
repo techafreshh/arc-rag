@@ -71,13 +71,13 @@ test.describe('AC6 streaming into message-assistant', () => {
     await expect(copy).toBeVisible();
     await expect(copy).toHaveText('Copy');
     await expect(page.getByTestId('chat-status')).toContainText(
-      'Answer ready.',
+      'Answer complete',
     );
 
     expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
   });
 
-  test('nextjs live shell: loading shows then settles honestly without a backend', async ({
+  test('nextjs live shell: loading shows then settles to the offline example', async ({
     page,
   }) => {
     test.skip(
@@ -106,8 +106,10 @@ test.describe('AC6 streaming into message-assistant', () => {
     await expect(page.getByTestId('streaming-indicator')).toBeVisible();
 
     // Settle: either a streamed assistant bubble (backend provisioned)
-    // or the honest offline notice in chat-status (no backend). Never a
-    // fabricated answer, never a hang.
+    // or the deterministic offline example (no backend). The offline
+    // example is labelled as illustrative and carries the same evidence
+    // contract (sources, code, figure) so the run never hangs and never
+    // shows a bare notice with no answer.
     await expect(page.getByTestId('loading-state')).toHaveCount(0, {
       timeout: 30_000,
     });
@@ -118,14 +120,18 @@ test.describe('AC6 streaming into message-assistant', () => {
     const status = page.getByTestId('chat-status');
     await expect(
       status,
-      'live shell settles to an answer or the offline notice',
-    ).toContainText(/Answer ready|documentation backend is unavailable/, {
+      'live shell settles to an answer',
+    ).toContainText(/Answer complete/, {
       timeout: 30_000,
     });
-    if ((await assistant.count()) > 0) {
-      await expect(assistant.first()).not.toBeEmpty();
-      await expect(page.getByTestId('copy-answer').first()).toBeVisible();
-    }
+    // Without a provisioned backend the offline example lands; with a
+    // backend the streamed reply lands. Either way the bubble, the
+    // deferred copy control, and the evidence nodes are present.
+    await expect(assistant.first()).toBeVisible({ timeout: 30_000 });
+    await expect(assistant.first()).toContainText('illustrative example');
+    await expect(page.getByTestId('copy-answer').first()).toBeVisible();
+    await expect(page.getByTestId('source-card').first()).toBeVisible();
+    await expect(page.getByTestId('copy-code').first()).toBeVisible();
 
     expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
   });

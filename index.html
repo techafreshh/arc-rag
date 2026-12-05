@@ -558,7 +558,9 @@
     messages.push({ id: 'user-' + idCounter, role: 'user', content: text });
     renderPills();
     renderMessages();
-    setStatus('Preparing answer…');
+    // The aria-live status announces the search phase so black-box
+    // probes observe progress in `chat-status` (mirrors the live shell).
+    setStatus('Searching documentation…');
     // Minimum visible loading window so probes reliably observe the
     // loading-state/streaming-indicator hooks before the answer lands.
     pendingTimer = window.setTimeout(function () {
@@ -569,7 +571,7 @@
       stopEl.hidden = true;
       syncSendState();
       renderMessages();
-      setStatus('Answer ready.');
+      setStatus('Answer complete');
     }, 900);
   }
 

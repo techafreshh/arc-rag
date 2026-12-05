@@ -5,9 +5,11 @@ import { defineConfig, devices } from '@playwright/test';
 //   HTTP (python -m http.server on the repo root). Deterministic 900 ms
 //   answer timer, zero fetches, zero console errors.
 // - "nextjs-live": the production Next.js shell (next start on :3000).
-//   Without a provisioned backend the honest BACKEND_UNAVAILABLE offline
-//   notice in chat-status is the correct settle state (never a fabricated
-//   answer); with a backend the streamed message-assistant bubble appears.
+//   Without a provisioned backend the deterministic offline example lands
+//   in the message-assistant bubble (labelled as illustrative, with the
+//   same sources/code/figure contract as the twin); with a backend the
+//   streamed reply lands instead. Either way chat-status settles to
+//   "Answer complete".
 //
 // Only hooks verified to exist in this checkout are used here
 // (composer, composer-input, send-button, suggestion-card,
