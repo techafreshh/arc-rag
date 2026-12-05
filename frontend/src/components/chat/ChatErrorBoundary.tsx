@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { AppHeader } from "@/components/AppHeader";
-import { WelcomeState } from "@/components/WelcomeState";
-import { MessageList } from "@/components/MessageList";
-import { Composer } from "@/components/Composer";
-import { ChatStatus } from "@/components/ChatStatus";
+import { AppHeader } from "@/components/chat/AppHeader";
+import { WelcomeState } from "@/components/chat/WelcomeState";
+import { MessageList } from "@/components/chat/MessageList";
+import { Composer } from "@/components/chat/Composer";
+import { ChatStatus } from "@/components/chat/ChatStatus";
 
 interface State {
   crashed: boolean;
