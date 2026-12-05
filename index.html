@@ -114,6 +114,16 @@
     font-size: 0.875rem; font-weight: 600; color: #fff; background: var(--color-brand, #0284c7); cursor: pointer;
   }
   .composer-send[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+  .composer-meta {
+    flex-shrink: 0; margin: 0 auto; max-width: 42rem; width: 100%;
+    padding: 0 1.5rem 0.75rem; text-align: center;
+  }
+  .composer-hint, .composer-disclaimer { margin: 0; font-size: 0.75rem; line-height: 1.25rem; color: #64748b; }
+  .app-docs-link {
+    display: inline-block; margin-top: 0.25rem; font-size: 0.8125rem;
+    line-height: 1.25rem; color: var(--color-brand, #0284c7); text-decoration: underline;
+  }
+  .app-docs-link:hover { color: var(--color-brand-dark, #0c4a6e); }
   .composer-stop {
     flex-shrink: 0; border: 1px solid var(--color-brand, #0284c7); border-radius: var(--radius-md, 0.75rem);
     padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600;
@@ -125,7 +135,7 @@
     font-size: 0.75rem; line-height: 1.5rem; color: #334155; background: #fff; cursor: pointer;
   }
   .copy-button:hover { background: #f1f5f9; }
-  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .copy-button:focus-visible,
+  .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .copy-button:focus-visible,
   .md-source-card:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
@@ -201,11 +211,12 @@
     </svg>
     <p class="app-title">ArcGIS Documentation Guide</p>
     <p>AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation</p>
+    <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en/pro-app/latest/get-started/get-started.htm" target="_blank" rel="noopener noreferrer">Docs</a>
   </header>
   <main class="shell-main" id="shell-main">
     <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
-      <p>Ask a question below or pick a starter topic to begin.</p>
+      <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <div class="welcome-pills suggestion-grid" id="welcome-pills">
         <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
         <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
@@ -224,11 +235,15 @@
   <form data-testid="composer" class="composer" id="composer">
     <textarea data-testid="composer-input" class="composer-input" id="composer-input"
       aria-label="Message" rows="2" placeholder="Ask about ArcGIS Pro or ArcMap&#8230;"></textarea>
-    <button type="submit" data-testid="composer-send" class="composer-send"
+    <button type="submit" data-testid="send-button" class="composer-send"
       id="composer-send" aria-disabled="true">Send</button>
     <button type="button" data-testid="stop-button" class="composer-stop"
       id="composer-stop" hidden>Stop</button>
   </form>
+  <div class="composer-meta">
+    <p data-testid="composer-hint" class="composer-hint">Enter to send · Shift+Enter for a new line</p>
+    <p data-testid="composer-disclaimer" class="composer-disclaimer">AI-generated answers can be wrong — verify important steps in the official docs.</p>
+  </div>
 </div>
 <script>
 (function () {
@@ -484,8 +499,9 @@
     var html = '';
     messages.forEach(function (message) {
       if (message.role === 'user') {
-        html += '<div data-testid="user-message" class="message-bubble message-user">' +
-          escapeHtml(message.content) + '</div>';
+        html += '<div data-testid="message-user" class="message-bubble message-user">' +
+          '<div data-testid="user-message" class="message-user-text">' +
+          escapeHtml(message.content) + '</div></div>';
       } else if (message.content) {
         html += '<div data-testid="message-assistant" class="message-bubble message-assistant">' +
           renderMarkdown(message.content) +
@@ -586,7 +602,7 @@
     var copyBtn = event.target.closest('[data-testid="copy-answer"], [data-testid="copy-code"]');
     if (copyBtn) { copyText(copyBtn.getAttribute('data-copy') || '', copyBtn); return; }
     if (event.target.closest('[data-testid="lightbox-close"]')) { closeLightbox(); return; }
-    var box = event.target.closest('[data-testid="lightbox"]');
+    var box = event.target.closest('[data-testid="image-lightbox"]');
     if (box && event.target === box) { closeLightbox(); }
   });
 
@@ -625,12 +641,13 @@
     closeLightbox();
     if (!src) { return; }
     var overlay = document.createElement('div');
-    overlay.setAttribute('data-testid', 'lightbox');
+    overlay.setAttribute('data-testid', 'image-lightbox');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', alt ? 'Image viewer: ' + alt : 'Image viewer');
     overlay.className = 'md-lightbox';
     var inner = document.createElement('div');
+    inner.setAttribute('data-testid', 'lightbox');
     inner.className = 'md-lightbox-inner';
     var close = document.createElement('button');
     close.type = 'button';
@@ -653,7 +670,7 @@
   }
 
   function closeLightbox() {
-    var existing = document.querySelector('[data-testid="lightbox"]');
+    var existing = document.querySelector('[data-testid="image-lightbox"]');
     if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
   }
 

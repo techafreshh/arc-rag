@@ -41,10 +41,12 @@ export const MessageList: React.FC<MessageListProps> = ({
           message.role === "user" ? (
             <div
               key={message.id}
-              data-testid="user-message"
+              data-testid="message-user"
               className="message-bubble message-user"
             >
-              {message.content}
+              <div data-testid="user-message" className="message-user-text">
+                {message.content}
+              </div>
             </div>
           ) : message.content ? (
             <div

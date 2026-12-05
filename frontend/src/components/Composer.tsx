@@ -42,6 +42,7 @@ export const Composer: React.FC<ComposerProps> = ({
   };
 
   return (
+    <>
     <form
       data-testid="composer"
       className="composer"
@@ -67,7 +68,7 @@ export const Composer: React.FC<ComposerProps> = ({
       />
       <button
         type="submit"
-        data-testid="composer-send"
+        data-testid="send-button"
         className="composer-send"
         // aria-disabled (not the disabled attribute) keeps the Send control
         // keyboard-focusable and activated while empty so Tab reaches it and
@@ -88,5 +89,15 @@ export const Composer: React.FC<ComposerProps> = ({
         </button>
       )}
     </form>
+    <div className="composer-meta">
+      <p data-testid="composer-hint" className="composer-hint">
+        Enter to send · Shift+Enter for a new line
+      </p>
+      <p data-testid="composer-disclaimer" className="composer-disclaimer">
+        AI-generated answers can be wrong — verify important steps in the
+        official docs.
+      </p>
+    </div>
+    </>
   );
 };

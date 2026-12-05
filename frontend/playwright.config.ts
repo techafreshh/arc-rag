@@ -10,11 +10,14 @@ import { defineConfig, devices } from '@playwright/test';
 //   answer); with a backend the streamed message-assistant bubble appears.
 //
 // Only hooks verified to exist in this checkout are used here
-// (composer, composer-input, composer-send, suggestion-card,
-// user-message, loading-state, streaming-indicator, tool-activity,
-// message-assistant, copy-answer, chat-status). Never add alias testids:
-// the review gate audits this spec against the issue contract
-// (message-assistant / streaming-indicator / copy-answer).
+// (composer, composer-input, send-button, suggestion-card,
+// message-user, user-message, loading-state, streaming-indicator,
+// tool-activity, message-assistant, copy-answer, chat-status).
+// message-assistant / streaming-indicator / copy-answer carry the AC6
+// present-then-absent sequence this spec proves; send-button /
+// message-user / welcome-subline / composer-hint / header-docs-link /
+// image-lightbox are the shared shell vocabulary the black-box suite
+// queries, so both shells expose them verbatim.
 export default defineConfig({
   testDir: './e2e',
   // Default timeouts are sufficient: the twin answers in ~900 ms and the

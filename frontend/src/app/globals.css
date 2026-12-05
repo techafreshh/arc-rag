@@ -36,6 +36,19 @@ body {
   flex-shrink: 0;
 }
 
+.app-docs-link {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-brand, rgb(2 132 199));
+  text-decoration: underline;
+}
+
+.app-docs-link:hover {
+  color: var(--color-brand-dark, rgb(12 74 110));
+}
+
 .chat-status {
   flex-shrink: 0;
   margin: 0 auto;
@@ -300,6 +313,23 @@ body {
   background-color: rgb(241 245 249);
 }
 
+.composer-meta {
+  flex-shrink: 0;
+  margin: 0 auto;
+  max-width: 42rem;
+  width: 100%;
+  padding: 0 1.5rem 0.75rem;
+  text-align: center;
+}
+
+.composer-hint,
+.composer-disclaimer {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: rgb(100 116 139);
+}
+
 .copy-button {
   border: 1px solid rgb(203 213 225);
   border-radius: 0.5rem;
@@ -407,6 +437,7 @@ ol.md-list {
    focused control unmistakable without changing the resting design. */
 .welcome-pill:focus-visible,
 .suggestion-card:focus-visible,
+.app-docs-link:focus-visible,
 .composer-send:focus-visible,
 .composer-stop:focus-visible,
 .copy-button:focus-visible,

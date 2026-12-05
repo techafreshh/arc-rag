@@ -194,7 +194,7 @@ function Lightbox({
 
   return (
     <div
-      data-testid="lightbox"
+      data-testid="image-lightbox"
       role="dialog"
       aria-modal="true"
       aria-label={alt ? `Image viewer: ${alt}` : "Image viewer"}
@@ -202,6 +202,7 @@ function Lightbox({
       onClick={onClose}
     >
       <div
+        data-testid="lightbox"
         className="md-lightbox-inner"
         onClick={(event) => event.stopPropagation()}
       >

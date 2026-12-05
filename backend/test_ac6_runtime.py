@@ -74,6 +74,27 @@ def _check_shell(name, markup):
     )
     _check(f"{name} renders composer", 'data-testid="composer"' in markup)
     _check(
+        f"{name} renders send-button", 'data-testid="send-button"' in markup
+    )
+    _check(
+        f"{name} renders composer-hint",
+        'data-testid="composer-hint"' in markup
+        and "Enter to send" in markup,
+    )
+    _check(
+        f"{name} renders composer-disclaimer",
+        'data-testid="composer-disclaimer"' in markup,
+    )
+    _check(
+        f"{name} renders header-docs-link",
+        'data-testid="header-docs-link"' in markup,
+    )
+    _check(
+        f"{name} renders welcome-subline",
+        'data-testid="welcome-subline"' in markup
+        and "Ask about a tool, a workflow, or a concept" in markup,
+    )
+    _check(
         f"{name} renders composer-input",
         'data-testid="composer-input"' in markup,
     )

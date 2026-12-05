@@ -153,6 +153,7 @@ def test_message_contract():
     copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
     for testid in (
         "user-message",
+        "message-user",
         "message-assistant",
         "loading-state",
         "streaming-indicator",
@@ -396,8 +397,17 @@ def test_repair_round_fixes():
     print("\n--- Test 11: repair-round fixes (favicon, figure trigger, controls) ---")
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check(
-        "send button carries a stable testid hook",
-        'data-testid="composer-send"' in composer,
+        "send button carries the shared send-button testid hook",
+        'data-testid="send-button"' in composer,
+    )
+    _check(
+        "composer exposes the hint hook with the Enter-to-send copy",
+        'data-testid="composer-hint"' in composer
+        and "Enter to send" in composer,
+    )
+    _check(
+        "composer exposes the disclaimer hook",
+        'data-testid="composer-disclaimer"' in composer,
     )
     markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
     _check(
@@ -801,6 +811,75 @@ def test_ac6_streaming():
     )
 
 
+def test_acceptance_vocabulary():
+    print("\n--- Test 17: shared black-box vocabulary in both shells ---")
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    header = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'user echo nests inner user-message inside outer message-user',
+        listing.find('data-testid="message-user"') != -1
+        and listing.find('data-testid="user-message"')
+        > listing.find('data-testid="message-user"'),
+    )
+    _check(
+        'static twin nests inner user-message inside outer message-user',
+        text.find('data-testid="message-user"') != -1
+        and text.find('data-testid="user-message"')
+        > text.find('data-testid="message-user"'),
+    )
+    _check(
+        'welcome subline carries the acceptance copy',
+        'data-testid="welcome-subline"' in welcome
+        and "Ask about a tool, a workflow, or a concept" in welcome,
+    )
+    _check(
+        'static twin welcome carries the acceptance subline',
+        'data-testid="welcome-subline"' in text
+        and "Ask about a tool, a workflow, or a concept" in text,
+    )
+    _check(
+        'header exposes a visible docs link',
+        'data-testid="header-docs-link"' in header,
+    )
+    _check(
+        'static twin header exposes the docs link',
+        'data-testid="header-docs-link"' in text,
+    )
+    _check(
+        'composer hint carries the Enter-to-send copy',
+        'data-testid="composer-hint"' in composer
+        and "Enter to send" in composer,
+    )
+    _check(
+        'static twin composer carries hint and disclaimer',
+        'data-testid="composer-hint"' in text
+        and 'data-testid="composer-disclaimer"' in text
+        and "Enter to send" in text,
+    )
+    _check(
+        'lightbox overlay uses image-lightbox with inner lightbox node',
+        'data-testid="image-lightbox"' in markdown
+        and 'data-testid="lightbox"' in markdown
+        and markdown.find('data-testid="lightbox"')
+        < markdown.find('data-testid="lightbox-close"'),
+    )
+    _check(
+        'static twin lightbox overlay uses image-lightbox with inner lightbox node',
+        "setAttribute('data-testid', 'image-lightbox')" in text
+        and "setAttribute('data-testid', 'lightbox')" in text,
+    )
+    _check(
+        'send control uses the shared send-button hook in both shells',
+        'data-testid="send-button"' in composer
+        and 'data-testid="send-button"' in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -818,6 +897,7 @@ def test():
     test_ac4_suggestion_stop()
     test_ac5_tool_activity()
     test_ac6_streaming()
+    test_acceptance_vocabulary()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

@@ -17,6 +17,15 @@ export const AppHeader: React.FC = () => {
       <p className="text-sm text-slate-500 mt-1">
         AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation
       </p>
+      <a
+        data-testid="header-docs-link"
+        className="app-docs-link"
+        href="https://pro.arcgis.com/en/pro-app/latest/get-started/get-started.htm"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Docs
+      </a>
     </header>
   );
 };

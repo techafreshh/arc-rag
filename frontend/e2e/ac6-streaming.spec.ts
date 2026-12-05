@@ -5,9 +5,10 @@ import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 // disappears and the `copy-answer` control appears.
 //
 // Hook vocabulary is anchored to this checkout only (see
-// playwright.config.ts header): composer, composer-input, composer-send,
-// user-message, loading-state, streaming-indicator, tool-activity,
-// message-assistant, copy-answer, chat-status, suggestion-card.
+// playwright.config.ts header): composer, composer-input, send-button,
+// message-user, user-message, loading-state, streaming-indicator,
+// tool-activity, message-assistant, copy-answer, chat-status,
+// suggestion-card.
 
 const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
 
@@ -40,10 +41,10 @@ test.describe('AC6 streaming into message-assistant', () => {
     await expect(page.getByTestId('chat-status')).toBeVisible();
 
     await page.getByTestId('composer-input').fill(QUESTION);
-    await page.getByTestId('composer-send').click();
+    await page.getByTestId('send-button').click();
 
     // The optimistic user echo lands on the first paint after send.
-    await expect(page.getByTestId('user-message').last()).toContainText(
+    await expect(page.getByTestId('message-user').last()).toContainText(
       QUESTION,
     );
 
@@ -92,10 +93,10 @@ test.describe('AC6 streaming into message-assistant', () => {
     await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
 
     await page.getByTestId('composer-input').fill(QUESTION);
-    await page.getByTestId('composer-send').click();
+    await page.getByTestId('send-button').click();
 
     // The optimistic user echo lands on the first paint after send.
-    await expect(page.getByTestId('user-message').last()).toContainText(
+    await expect(page.getByTestId('message-user').last()).toContainText(
       QUESTION,
     );
 
