@@ -49,6 +49,9 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p data-testid="welcome-subline" className="text-sm text-slate-500 mt-1">
         Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.
       </p>
+      <p data-testid="welcome-hint" className="text-sm text-slate-500 mt-1">
+        Answers include screenshots and links to the official Esri documentation.
+      </p>
       <div className="welcome-pills suggestion-grid">
         {suggestions.map((suggestion) => (
           <button

@@ -87,7 +87,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               role="status"
             >
               {hasPartialAnswer
-                ? "Reading sources…"
+                ? "Reading the page…"
                 : "Searching documentation…"}
             </div>
           </div>

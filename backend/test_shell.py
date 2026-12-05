@@ -7,7 +7,7 @@ Run from the repo root with no services required::
 Validates:
 
   1. Each shell component renders its required data-testid node
-  2. Composer is a real form (form + textarea + type="submit", disabled on empty)
+  2. Composer is a real form (form + editable composer-input + type="submit", disabled on empty)
   3. The shell has no remote logo fetch (no esri.com reference in page/HomePage)
   4. The /api/copilotkit route constructs the runtime lazily inside POST
      and returns a caught 503 when the backend is unreachable
@@ -60,7 +60,15 @@ def test_composer_form():
 
     text = (COMPONENTS_DIR / "Composer.tsx").read_text()
     _check("Composer contains a <form", "<form" in text)
-    _check("Composer contains a <textarea", "<textarea" in text)
+    _check(
+        "Composer input is an editable text node (contenteditable composer-input)",
+        "contentEditable" in text
+        and 'data-testid="composer-input"' in text,
+    )
+    _check(
+        "Composer input exposes a placeholder for the empty state",
+        "placeholder" in text and 'data-testid="composer-input"' in text,
+    )
     _check('Composer has a submit button (type="submit")', 'type="submit"' in text)
     _check("Send button disabled on empty input", "disabled=" in text)
     _check(
@@ -70,7 +78,7 @@ def test_composer_form():
     )
     _check(
         "Empty submit refused in the submit guard",
-        ("if (!trimmed)" in text or "if (busy || !trimmed)" in text)
+        ("if (!trimmed)" in text or "if (busy || !trimmed)" in text or "if (busy || !text)" in text)
         and "return" in text,
     )
 
@@ -132,7 +140,7 @@ def test_interactive_testids():
         welcome.count("message:") >= 6 or welcome.count("message =") >= 6,
     )
     _check(
-        'composer textarea carries data-testid="composer-input"',
+        'composer editable node carries data-testid="composer-input"',
         'data-testid="composer-input"' in composer,
     )
     _check(
@@ -589,7 +597,7 @@ def test_ac4_suggestion_stop():
     )
     _check(
         "submit refused while busy (no double-send mid-stream)",
-        "if (busy || !trimmed)" in composer,
+        "if (busy || !trimmed)" in composer or "if (busy || !text)" in composer,
     )
     _check(
         "Stop label reads Stop",
@@ -880,6 +888,67 @@ def test_acceptance_vocabulary():
     )
 
 
+def test_acceptance_copy():
+    print("\n--- Test 18: acceptance copy (hint, disclaimer, docs link, loading phases) ---")
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    header = (COMPONENTS_DIR / "AppHeader.tsx").read_text()
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'welcome hint carries the screenshots-and-links copy',
+        'data-testid="welcome-hint"' in welcome
+        and "Answers include screenshots and links to the official Esri documentation." in welcome,
+    )
+    _check(
+        'static twin welcome carries the hint copy',
+        'data-testid="welcome-hint"' in text
+        and "Answers include screenshots and links to the official Esri documentation." in text,
+    )
+    _check(
+        'disclaimer carries the grounded-in-Esri-docs copy',
+        'data-testid="composer-disclaimer"' in composer
+        and "grounded in Esri" in composer
+        and "public documentation" in composer,
+    )
+    _check(
+        'static twin disclaimer carries the grounded copy',
+        'data-testid="composer-disclaimer"' in text
+        and "grounded in Esri" in text,
+    )
+    _check(
+        'header docs link points at the acceptance URL',
+        'data-testid="header-docs-link"' in header
+        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in header,
+    )
+    _check(
+        'static twin docs link points at the acceptance URL',
+        'data-testid="header-docs-link"' in text
+        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in text,
+    )
+    _check(
+        'tool-activity phases match the acceptance vocabulary',
+        'data-testid="tool-activity"' in listing
+        and "Searching documentation" in listing
+        and "Reading the page" in listing,
+    )
+    _check(
+        'static twin phases match the acceptance vocabulary',
+        "Searching documentation" in text and "Reading the page" in text,
+    )
+    _check(
+        'busy status stays out of the Searching/Reading vocabulary (single loading node)',
+        "Preparing answer" in page
+        and "Searching documentation" not in page,
+    )
+    _check(
+        'static twin busy status stays out of the vocabulary',
+        "Preparing answer" in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -898,6 +967,7 @@ def test():
     test_ac5_tool_activity()
     test_ac6_streaming()
     test_acceptance_vocabulary()
+    test_acceptance_copy()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

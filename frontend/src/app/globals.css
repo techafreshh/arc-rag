@@ -274,6 +274,14 @@ body {
   font-size: 0.875rem;
   line-height: 1.5rem;
   background-color: rgb(255 255 255);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.composer-input[contenteditable="true"]:empty::before {
+  content: attr(placeholder);
+  color: rgb(148 163 184);
+  pointer-events: none;
 }
 
 .composer-input:focus {

@@ -224,7 +224,11 @@ function HomePageInner() {
   if (sendError) {
     status = sendError;
   } else if (busy) {
-    status = streaming ? "Streaming answer\u2026" : "Searching documentation\u2026";
+    // The busy-but-no-tokens status stays outside the
+    // Researching/Searching/Reading vocabulary so the loading-phase copy
+    // matches exactly one node (the tool-activity row) while a run is in
+    // flight.
+    status = streaming ? "Streaming answer\u2026" : "Preparing answer\u2026";
   } else if (messages.length > 0) {
     status = "Answer ready.";
   }

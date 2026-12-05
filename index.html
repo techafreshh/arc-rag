@@ -107,6 +107,10 @@
     flex: 1; min-width: 0; min-height: 2.5rem; resize: vertical;
     border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.625rem 0.875rem;
     font-size: 0.875rem; line-height: 1.5rem; background: #fff; font-family: inherit;
+    overflow-wrap: anywhere; white-space: pre-wrap;
+  }
+  .composer-input[contenteditable="true"]:empty::before {
+    content: attr(placeholder); color: #94a3b8; pointer-events: none;
   }
   .composer-input:focus { outline: 2px solid var(--color-brand, #0ea5e9); outline-offset: 0; border-color: var(--color-brand, #0ea5e9); }
   .composer-send {
@@ -211,12 +215,13 @@
     </svg>
     <p class="app-title">ArcGIS Documentation Guide</p>
     <p>AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation</p>
-    <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en/pro-app/latest/get-started/get-started.htm" target="_blank" rel="noopener noreferrer">Docs</a>
+    <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en-us/pro-app/latest/" target="_blank" rel="noopener noreferrer">Docs</a>
   </header>
   <main class="shell-main" id="shell-main">
     <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
+      <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
       <div class="welcome-pills suggestion-grid" id="welcome-pills">
         <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
         <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
@@ -233,8 +238,9 @@
   </main>
   <div data-testid="chat-status" role="status" aria-live="polite" class="chat-status" id="chat-status">Ready</div>
   <form data-testid="composer" class="composer" id="composer">
-    <textarea data-testid="composer-input" class="composer-input" id="composer-input"
-      aria-label="Message" rows="2" placeholder="Ask about ArcGIS Pro or ArcMap&#8230;"></textarea>
+    <div data-testid="composer-input" class="composer-input" id="composer-input"
+      contenteditable="true" role="textbox" aria-label="Message" aria-multiline="true" tabindex="0"
+      placeholder="Ask about ArcGIS Pro or ArcMap&#8230;"></div>
     <button type="submit" data-testid="send-button" class="composer-send"
       id="composer-send" aria-disabled="true">Send</button>
     <button type="button" data-testid="stop-button" class="composer-stop"
@@ -242,7 +248,7 @@
   </form>
   <div class="composer-meta">
     <p data-testid="composer-hint" class="composer-hint">Enter to send · Shift+Enter for a new line</p>
-    <p data-testid="composer-disclaimer" class="composer-disclaimer">AI-generated answers can be wrong — verify important steps in the official docs.</p>
+    <p data-testid="composer-disclaimer" class="composer-disclaimer">Answers are grounded in Esri&apos;s public documentation and may be wrong — verify important steps in the official docs.</p>
   </div>
 </div>
 <script>
@@ -514,7 +520,7 @@
       var hasPartial = messages.some(function (message) {
         return message.role === 'assistant' && message.content;
       });
-      var phase = hasPartial ? 'Reading sources…' : 'Searching documentation…';
+      var phase = hasPartial ? 'Reading the page…' : 'Searching documentation…';
       html += '<div data-testid="loading-state" class="loading-state">' +
         '<span data-testid="streaming-indicator" class="loading-dots" aria-hidden="true">' +
         '<span>.</span><span>.</span><span>.</span></span><span>Loading answer…</span>' +
@@ -543,7 +549,7 @@
       if (welcomeEl && welcomeEl.parentNode) { welcomeEl.parentNode.removeChild(welcomeEl); }
     }
     sending = true;
-    inputEl.value = '';
+    inputEl.innerText = '';
     // Busy window: keep Send mounted but dimmed and show the Stop
     // control, mirroring the live Next.js shell's busy/disabled contract.
     stopEl.hidden = false;
@@ -552,7 +558,7 @@
     messages.push({ id: 'user-' + idCounter, role: 'user', content: text });
     renderPills();
     renderMessages();
-    setStatus('Searching documentation…');
+    setStatus('Preparing answer…');
     // Minimum visible loading window so probes reliably observe the
     // loading-state/streaming-indicator hooks before the answer lands.
     pendingTimer = window.setTimeout(function () {
@@ -583,7 +589,7 @@
   }
 
   function syncSendState() {
-    var empty = inputEl.value.trim() === '';
+    var empty = inputEl.innerText.trim() === '';
     sendEl.setAttribute('aria-disabled', (empty || sending) ? 'true' : 'false');
   }
 
@@ -676,7 +682,7 @@
 
   composerEl.addEventListener('submit', function (event) {
     event.preventDefault();
-    handleSend(inputEl.value);
+    handleSend(inputEl.innerText);
   });
 
   stopEl.addEventListener('click', handleStop);
@@ -686,7 +692,7 @@
   inputEl.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      handleSend(inputEl.value);
+      handleSend(inputEl.innerText);
     }
   });
 

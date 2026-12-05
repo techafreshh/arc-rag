@@ -20,7 +20,7 @@ export const AppHeader: React.FC = () => {
       <a
         data-testid="header-docs-link"
         className="app-docs-link"
-        href="https://pro.arcgis.com/en/pro-app/latest/get-started/get-started.htm"
+        href="https://pro.arcgis.com/en-us/pro-app/latest/"
         target="_blank"
         rel="noopener noreferrer"
       >

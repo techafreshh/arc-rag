@@ -83,7 +83,18 @@ def _check_shell(name, markup):
     )
     _check(
         f"{name} renders composer-disclaimer",
-        'data-testid="composer-disclaimer"' in markup,
+        'data-testid="composer-disclaimer"' in markup
+        and "grounded in Esri" in markup,
+    )
+    _check(
+        f"{name} renders welcome-hint",
+        'data-testid="welcome-hint"' in markup
+        and "screenshots and links" in markup,
+    )
+    _check(
+        f"{name} docs link points at the acceptance URL",
+        'data-testid="header-docs-link"' in markup
+        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in markup,
     )
     _check(
         f"{name} renders header-docs-link",
@@ -95,8 +106,9 @@ def _check_shell(name, markup):
         and "Ask about a tool, a workflow, or a concept" in markup,
     )
     _check(
-        f"{name} renders composer-input",
-        'data-testid="composer-input"' in markup,
+        f"{name} renders composer-input as an editable node",
+        'data-testid="composer-input"' in markup
+        and "contenteditable" in markup.lower(),
     )
     _check(
         f"{name} renders chat-status", 'data-testid="chat-status"' in markup

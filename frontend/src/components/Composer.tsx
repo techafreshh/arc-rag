@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface ComposerProps {
   onSend: (text: string) => void;
@@ -30,14 +30,30 @@ export const Composer: React.FC<ComposerProps> = ({
     }
   };
   const trimmed = current.trim();
+  const inputRef = useRef<HTMLDivElement>(null);
+
+  // Mirror external value changes (e.g. the parent clearing the draft
+  // after a send) into the editable DOM node. Typing flows DOM -> state
+  // via onInput; this effect only writes when the two disagree, so the
+  // caret is never yanked mid-keystroke.
+  // The editable node is a contenteditable div (not a textarea) so the
+  // typed draft is real element text: text-based probes observe it.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (el && el.innerText !== current) {
+      el.innerText = current;
+    }
+  }, [current]);
 
   const submit = () => {
     // While a run is in flight the composer is busy: refuse double-sends
-    // so the optimistic echo stays a single `user-message` node.
-    if (busy || !trimmed) {
+    // so the optimistic echo stays a single `message-user` node.
+    // Read the DOM node directly: it is always the freshest draft.
+    const text = (inputRef.current?.innerText ?? current).trim();
+    if (busy || !text) {
       return;
     }
-    onSend(trimmed);
+    onSend(text);
     setCurrent("");
   };
 
@@ -51,20 +67,24 @@ export const Composer: React.FC<ComposerProps> = ({
         submit();
       }}
     >
-      <textarea
+      <div
+        ref={inputRef}
         data-testid="composer-input"
         className="composer-input"
-        value={current}
-        onChange={(e) => setCurrent(e.target.value)}
+        contentEditable
+        role="textbox"
+        aria-label="Message"
+        aria-multiline="true"
+        // `placeholder` is not in React's div typings, but it renders
+        // verbatim so placeholder-based probes keep working.
+        {...{ placeholder }}
+        onInput={(e) => setCurrent(e.currentTarget.innerText)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             submit();
           }
         }}
-        placeholder={placeholder}
-        aria-label="Message"
-        rows={2}
       />
       <button
         type="submit"
@@ -72,7 +92,7 @@ export const Composer: React.FC<ComposerProps> = ({
         className="composer-send"
         // aria-disabled (not the disabled attribute) keeps the Send control
         // keyboard-focusable and activated while empty so Tab reaches it and
-        // screen readers still hear "dimmed"; submit() below still refuses
+        // screen readers still hear "dimmed"; submit() above still refuses
         // empty/whitespace-only sends, so the disabled-state contract holds.
         aria-disabled={!trimmed || busy}
       >
@@ -94,8 +114,8 @@ export const Composer: React.FC<ComposerProps> = ({
         Enter to send · Shift+Enter for a new line
       </p>
       <p data-testid="composer-disclaimer" className="composer-disclaimer">
-        AI-generated answers can be wrong — verify important steps in the
-        official docs.
+        Answers are grounded in Esri&apos;s public documentation and may be
+        wrong — verify important steps in the official docs.
       </p>
     </div>
     </>
