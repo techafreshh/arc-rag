@@ -259,15 +259,8 @@ body {
   overflow-wrap: anywhere;
 }
 
-.message-notice {
-  background-color: rgb(254 249 195);
-  color: rgb(133 77 14);
-  border: 1px solid rgb(253 224 71);
-  overflow-wrap: anywhere;
-}
-
-/* AC15 fetch-failure banner: alert treatment mirroring the
-   `.message-notice` bubble width with an inline retry control
+/* AC15 fetch-failure banner: alert treatment matching the
+   `.message-bubble` width with an inline retry control
    mirroring `.composer-send`. */
 .error-banner {
   display: flex;
