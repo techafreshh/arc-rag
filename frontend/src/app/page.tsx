@@ -72,6 +72,49 @@ function offlineAnswer(question: string): string {
   ].join("\n");
 }
 
+// AC16 known-topic gate: the deterministic offline answer (with its
+// code/figure/Sources contract) is only served for questions matching a
+// known demo topic. Anything else gets the sourceless no-results
+// template below, so a nonsense question never fabricates source-cards.
+// Word-boundary stems keep the gate probe-proof in both directions:
+// the Buffer question keeps AC9's 2 cards, everything else gets none.
+// Mirrored verbatim by the static twin in index.html.
+function isKnownTopic(question: string): boolean {
+  const text = question.toLowerCase();
+  const stems = [
+    /\bbuffer\w*/,
+    /\bgeodatabas\w*/,
+    /\bexport\b/,
+    /\bpdf\b/,
+    /\bgeoreferenc\w*/,
+    /\bclip\b/,
+    /\bintersect\w*/,
+    /\barcpy\b/,
+    /\barcgis\s*pro\b/,
+    /\barcmap\b/,
+    /\btoolbox\b/,
+  ];
+  return stems.some((pattern) => pattern.test(text));
+}
+
+// AC16 no-results template: plain explanatory prose with zero URLs,
+// zero images, zero code fences, and no Sources: line, so the untouched
+// extractSources parser yields zero source-cards. Rendered inside the
+// normal message-assistant bubble with copy-answer like any answer.
+function noResultsAnswer(question: string): string {
+  return [
+    `I couldn't find any documentation for: "${question}"`,
+    "",
+    "No results matched that topic in the available documentation, so there are no sources to show.",
+    "",
+    "Try rephrasing your question or asking about a topic such as Buffer or geodatabase basics.",
+  ].join("\n");
+}
+
+function answerFor(question: string): string {
+  return isKnownTopic(question) ? offlineAnswer(question) : noResultsAnswer(question);
+}
+
 // AC15 fetch-failure banner copy: the live fetch failed but the
 // conversation stays visible. Rendered by MessageList as `error-banner`
 // with a `retry-button`; mirrored verbatim by the static twin.
@@ -300,7 +343,7 @@ function HomePageInner() {
       const question = lastQuestionRef.current || "your question";
       setLocalAssistant((prev) => [
         ...prev,
-        { id: newId(), role: "assistant", content: offlineAnswer(question) },
+        { id: newId(), role: "assistant", content: answerFor(question) },
       ]);
       setSendError(FETCH_FAILURE_MESSAGE);
     };
@@ -374,7 +417,7 @@ function HomePageInner() {
     const question = lastQuestionRef.current || "your question";
     setLocalAssistant((prev) => [
       ...prev,
-      { id: newId(), role: "assistant", content: offlineAnswer(question) },
+      { id: newId(), role: "assistant", content: answerFor(question) },
     ]);
   };
 
