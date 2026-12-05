@@ -392,12 +392,13 @@
       var line = lines[i];
       var fence = line.match(/^```(\w*)\s*$/);
       if (fence) {
+        var lang = fence[1] || 'text';
         var codeLines = [];
         i += 1;
         while (i < lines.length && !/^```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
         i += 1;
         var code = escapeHtml(codeLines.join('\n'));
-        html += '<div class="md-code"><pre><code>' + code + '</code></pre>' +
+        html += '<div class="md-code"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
           '<button type="button" data-testid="copy-code" class="copy-button md-copy-code" ' +
           'data-copy="' + escapeHtml(codeLines.join('\n')) + '" aria-label="Copy code block">Copy</button></div>';
         continue;
@@ -468,6 +469,15 @@
       '',
       'Use the **Buffer** mindset for this topic: pick the right input, set a distance, ' +
         'and review the output before sharing it further.',
+      '',
+      '### Buffer steps',
+      '',
+      '1. Open the `Buffer` tool in the Analysis toolbox',
+      '2. Set the input features and the distance',
+      '3. Run the tool and review the output',
+      '',
+      '- Tip: check the coordinate system with `arcpy` first',
+      '- Tip: keep the output next to the `roads` source',
       '',
       '```python',
       "import arcpy",

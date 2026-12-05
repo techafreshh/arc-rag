@@ -1039,6 +1039,129 @@ def test_acceptance_copy():
     )
 
 
+def test_ac7_typography():
+    print("\n--- Test 19: AC7 markdown typography with copy-code/Copied ---")
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    copy = (COMPONENTS_DIR / "CopyButton.tsx").read_text()
+    barrel = (COMPONENTS_DIR / "markdownComponents.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        "Markdown maps # to h3 with md-h",
+        '<h3 className="md-h"' in markdown,
+    )
+    _check(
+        "Markdown maps ## to h4 with md-h",
+        '<h4 className="md-h"' in markdown,
+    )
+    _check(
+        "Markdown maps ### to h5 with md-h",
+        '<h5 className="md-h"' in markdown,
+    )
+    _check(
+        "Markdown renders unordered lists as ul.md-list",
+        '<ul className="md-list"' in markdown,
+    )
+    _check(
+        "Markdown renders ordered lists as ol.md-list",
+        '<ol className="md-list"' in markdown,
+    )
+    _check(
+        "Markdown renders inline code as md-inline-code",
+        'md-inline-code' in markdown,
+    )
+    _check(
+        'code blocks wire testid="copy-code" with CopyButton',
+        'testid="copy-code"' in markdown and "CopyButton" in markdown,
+    )
+    _check(
+        "code blocks carry the fence language class",
+        'language-' in markdown,
+    )
+    _check(
+        "Markdown answers never render h1/h2 (h3/h4/h5 ceiling kept)",
+        "<h1" not in markdown and "<h2" not in markdown,
+    )
+    _check(
+        'copy control shows "Copied" feedback',
+        '"Copied"' in copy and "setCopied(true)" in copy,
+    )
+    _check(
+        "barrel keeps a/img passthrough",
+        "a: ChatLink" in barrel and "img: ChatImage" in barrel,
+    )
+    _check(
+        "barrel adds pre/code entries with the copy-code idiom",
+        "pre:" in barrel
+        and "code:" in barrel
+        and 'testid="copy-code"' in barrel
+        and "CopyButton" in barrel,
+    )
+    _check(
+        "barrel renders inline code as md-inline-code",
+        "md-inline-code" in barrel,
+    )
+    _check(
+        "barrel renders block code as md-code with language passthrough",
+        "md-code" in barrel and "language-" in barrel,
+    )
+    _check(
+        "offlineAnswer carries a ### heading",
+        "### Buffer steps" in page,
+    )
+    _check(
+        "offlineAnswer carries an ordered steps list",
+        "1. Open the" in page,
+    )
+    _check(
+        "offlineAnswer carries an unordered tips list",
+        "- Tip:" in page,
+    )
+    _check(
+        "offlineAnswer carries inline code",
+        "`Buffer`" in page and "`arcpy`" in page,
+    )
+    _check(
+        "offlineAnswer keeps the python fence evidence",
+        "```python" in page and "arcpy.analysis.Buffer" in page,
+    )
+    _check(
+        "offlineAnswer keeps the figure and Sources evidence",
+        "Buffer diagram" in page and "Sources:" in page,
+    )
+    _check(
+        "static twin demoAnswer carries a ### heading",
+        "### Buffer steps" in text,
+    )
+    _check(
+        "static twin demoAnswer carries ordered and unordered lists",
+        "1. Open the" in text and "- Tip:" in text,
+    )
+    _check(
+        "static twin demoAnswer carries inline code",
+        "`Buffer`" in text,
+    )
+    _check(
+        "static twin keeps the fence, figure, and Sources evidence",
+        "```python" in text
+        and "Buffer diagram" in text
+        and "Sources:" in text,
+    )
+    _check(
+        "static twin code node carries the fence language class",
+        "language-" in text,
+    )
+    _check(
+        'static twin wires copy-code with Copied feedback',
+        'data-testid="copy-code"' in text and "Copied" in text,
+    )
+    _check(
+        "static twin renders md-h, md-list, and md-inline-code",
+        "md-h" in text and "md-list" in text and "md-inline-code" in text,
+    )
+
+
 def test():
     test_testids()
     test_composer_form()
@@ -1058,6 +1181,7 @@ def test():
     test_ac6_streaming()
     test_acceptance_vocabulary()
     test_acceptance_copy()
+    test_ac7_typography()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
