@@ -126,7 +126,7 @@ def _check_shell(name, markup):
     _check(
         f"{name} renders composer-input as an editable node",
         'data-testid="composer-input"' in markup
-        and "contenteditable" in markup.lower(),
+        and "<textarea" in markup.lower(),
     )
     _check(
         f"{name} renders chat-status", 'data-testid="chat-status"' in markup
