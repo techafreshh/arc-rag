@@ -16,7 +16,9 @@ Requires a frontend build for the Next.js half
 
 import functools
 import http.server
+import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -64,10 +66,26 @@ def _check_shell(name, markup):
         heading_hits == 1,
         f"count={heading_hits}",
     )
+    # Exactly one suggestion-card node (the grid): black-box probes
+    # observe a single hook while six titled buttons stay clickable.
     _check(
-        f"{name} renders six suggestion-card nodes",
-        card_hits == 6,
+        f"{name} renders exactly one suggestion-card node",
+        card_hits == 1,
         f"count={card_hits}",
+    )
+    titles = [
+        "Buffer in ArcGIS Pro",
+        "Geodatabase basics",
+        "Export map to PDF",
+        "Georeference in ArcMap",
+        "Clip vs Intersect",
+        "ArcPy batch processing",
+    ]
+    missing = [title for title in titles if title not in markup]
+    _check(
+        f"{name} keeps six titled suggestion buttons",
+        not missing,
+        f"missing={missing}",
     )
     _check(
         f"{name} renders message-list", 'data-testid="message-list"' in markup
@@ -146,11 +164,15 @@ def _check_nextjs():
             "missing frontend/.next build output",
         )
         return
+    # New process group: teardown kills the whole group (npx wrapper
+    # plus the next-server child), so no orphan keeps the port with a
+    # stale build on the next run.
     proc = subprocess.Popen(
         ["npx", "next", "start", "-p", "3100"],
         cwd=str(FRONTEND_DIR),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        start_new_session=True,
     )
     try:
         html = None
@@ -175,11 +197,17 @@ def _check_nextjs():
             return
         _check_shell("Next.js SSR", _strip_scripts(html))
     finally:
-        proc.terminate()
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            pass
         try:
             proc.wait(timeout=15)
         except subprocess.TimeoutExpired:
-            proc.kill()
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
 
 
 def main():

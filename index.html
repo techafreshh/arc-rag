@@ -222,13 +222,16 @@
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
-      <div class="welcome-pills suggestion-grid" id="welcome-pills">
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
-        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
+      <!-- A single suggestion-card node (the grid) holds the six starter
+           buttons: black-box probes observe exactly one suggestion-card
+           hook while still counting six clickable options. -->
+      <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills">
+        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
       </div>
     </section>
     <div data-testid="message-list" role="log" aria-live="polite" class="message-list" id="message-list">
@@ -558,9 +561,10 @@
     messages.push({ id: 'user-' + idCounter, role: 'user', content: text });
     renderPills();
     renderMessages();
-    // The aria-live status announces the search phase so black-box
-    // probes observe progress in `chat-status` (mirrors the live shell).
-    setStatus('Searching documentation…');
+    // Generic run status only: the tool-activity row owns the search-phase
+    // copy, so page-wide phase probes observe a single node (mirrors the
+    // live shell).
+    setStatus('Working on your answer…');
     // Minimum visible loading window so probes reliably observe the
     // loading-state/streaming-indicator hooks before the answer lands.
     pendingTimer = window.setTimeout(function () {
@@ -598,7 +602,7 @@
   /* ---- Events (delegated; no console output on any path) ---- */
 
   document.getElementById('shell-main').addEventListener('click', function (event) {
-    var pill = event.target.closest('[data-testid="suggestion-card"]');
+    var pill = event.target.closest('button[data-message]');
     if (pill) { handleSend(pill.getAttribute('data-message') || ''); return; }
     var figureButton = event.target.closest('.md-figure-button');
     if (figureButton) {

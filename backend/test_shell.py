@@ -35,6 +35,15 @@ def _check(name, condition, detail=""):
         print(f"  FAIL - {name}{(': ' + detail) if detail else ''}")
 
 
+SUGGESTION_TITLES = [
+    "Buffer in ArcGIS Pro",
+    "Geodatabase basics",
+    "Export map to PDF",
+    "Georeference in ArcMap",
+    "Clip vs Intersect",
+    "ArcPy batch processing",
+]
+
 def test_testids():
     print("--- Test 1: data-testid hooks in the right components ---")
     expected = {
@@ -127,9 +136,11 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
+    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion pills carry data-testid="suggestion-card"',
-        'data-testid="suggestion-card"' in welcome,
+        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
+        welcome_testid_hits == 1,
+        f"found {welcome_testid_hits}",
     )
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
@@ -475,9 +486,15 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries six static suggestion cards",
-        markup.count('data-testid="suggestion-card"') == 6,
+        "index.html markup carries exactly one suggestion-card node",
+        markup.count('data-testid="suggestion-card"') == 1,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html markup keeps six titled suggestion buttons",
+        all(title in markup for title in SUGGESTION_TITLES),
+        "missing: "
+        + ", ".join(title for title in SUGGESTION_TITLES if title not in markup),
     )
     _check(
         "index.html markup carries the composer input and status region",
@@ -529,8 +546,9 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState pills carry data-testid="suggestion-card"',
-        'data-testid="suggestion-card"' in welcome,
+        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
+        welcome.count('data-testid="suggestion-card"') == 1,
+        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
     _check(
         "AppHeader carries no <h1",
@@ -578,9 +596,23 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps six suggestion-card nodes",
-            markup.count('data-testid="suggestion-card"') == 6,
+            "static markup keeps exactly one suggestion-card node",
+            markup.count('data-testid="suggestion-card"') == 1,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        )
+        _check(
+            "static markup keeps six titled suggestion buttons",
+            all(title in markup for title in SUGGESTION_TITLES),
+            "missing: "
+            + ", ".join(
+                title for title in SUGGESTION_TITLES if title not in markup
+            ),
+        )
+        # The empty-state grid is the only suggestion-card node: follow-up
+        # pills render post-send with per-button hooks (see QuickPills).
+        _check(
+            "static welcome grid owns the suggestion-card hook",
+            '<div data-testid="suggestion-card"' in markup,
         )
 
 
@@ -825,6 +857,37 @@ def test_ac6_streaming():
         re.search(r"setTimeout\(function \(\)", text) is not None
         and "900" in text,
     )
+    _check(
+        "page force-settles runs past an absolute ceiling",
+        "MAX_RUN_MS" in page and "forceSettle" in page,
+    )
+    _check(
+        "soft settle spares runs the transport still reports as loading",
+        "isLoadingRef" in page and "forceSettle(false)" in page,
+    )
+    _check(
+        "capped runs cancel the transport and drop the loading UI",
+        "stopGeneration" in page and "setCapped(true)" in page,
+    )
+    _check(
+        "busy/loading branch clears once a run is capped",
+        "&& !capped" in page,
+    )
+    _check(
+        "user stop drops the loading UI immediately",
+        "handleStop" in page and "setCapped(true)" in page,
+    )
+    _check(
+        "twin suggestion clicks target message buttons (grid carries no data-message)",
+        "closest('button[data-message]')" in text,
+    )
+    _check(
+        "twin keeps exactly one suggestion-card node in served markup",
+        re.sub(r"<script[\s\S]*?</script>", "", text).count(
+            'data-testid="suggestion-card"'
+        )
+        == 1,
+    )
 
 
 def test_acceptance_vocabulary():
@@ -947,17 +1010,28 @@ def test_acceptance_copy():
         "Searching documentation" in text and "Reading the page" in text,
     )
     _check(
-        'busy status announces Searching, streaming announces Reading (aria-live progress)',
-        "Searching documentation" in page
-        and "Reading the page" in page,
+        "busy status stays generic (phase copy lives only in tool-activity)",
+        'status = "Working on your answer' in page,
+    )
+    status_assignments = [
+        line for line in page.splitlines() if "status =" in line
+    ]
+    _check(
+        "phase copy is not duplicated into the chat-status expression",
+        all(
+            "Searching" not in line and "Reading the page" not in line
+            for line in status_assignments
+        ),
+        "phase strings leak into page.tsx status logic: "
+        + str(status_assignments),
     )
     _check(
         'settled status announces Answer complete',
         "Answer complete" in page,
     )
     _check(
-        'static twin busy status announces the search phase',
-        "Searching documentation" in text,
+        "static twin busy status stays generic (no phase duplication)",
+        "setStatus('Working on your answer" in text,
     )
     _check(
         'static twin settled status announces Answer complete',

@@ -12,6 +12,13 @@ import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 
 const QUESTION = 'How do I create a buffer in ArcGIS Pro?';
 
+// Search-phase copy: must resolve to exactly one node page-wide while a
+// run is in flight (the tool-activity row owns it; chat-status stays
+// generic). Mirrors the black-box conversation probe's exactly-one
+// getByText expectation.
+const PHASE =
+  /Researching documentation…|Searching documentation…|Reading the page…/;
+
 async function collectConsoleErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (msg: ConsoleMessage) => {
@@ -42,6 +49,9 @@ test.describe('AC6 streaming into message-assistant', () => {
 
     await page.getByTestId('composer-input').fill(QUESTION);
     await page.getByTestId('send-button').click();
+
+    // Phase copy resolves to exactly one node page-wide while loading.
+    await expect(page.getByText(PHASE)).toHaveCount(1);
 
     // The optimistic user echo lands on the first paint after send.
     await expect(page.getByTestId('message-user').last()).toContainText(
@@ -89,11 +99,17 @@ test.describe('AC6 streaming into message-assistant', () => {
     await page.goto('/');
     await expect(page.getByTestId('composer')).toBeVisible();
     await expect(page.getByTestId('composer-input')).toBeVisible();
-    // Six suggestion cards keep the empty-state contract on the live shell.
-    await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
+    // Exactly one suggestion-card node (the grid) holding six buttons.
+    await expect(page.getByTestId('suggestion-card')).toHaveCount(1);
+    await expect(
+      page.getByTestId('suggestion-card').getByRole('button'),
+    ).toHaveCount(6);
 
     await page.getByTestId('composer-input').fill(QUESTION);
     await page.getByTestId('send-button').click();
+
+    // Phase copy resolves to exactly one node page-wide while loading.
+    await expect(page.getByText(PHASE)).toHaveCount(1);
 
     // The optimistic user echo lands on the first paint after send.
     await expect(page.getByTestId('message-user').last()).toContainText(

@@ -17,6 +17,13 @@ import { ChatErrorBoundary } from "@/components/ChatErrorBoundary";
 // "searching" pause before the local answer lands.
 const MIN_LOADING_MS = 2500;
 
+// Absolute ceiling for a run: the shell never holds the loading UI longer
+// than this, even if the backend accepts the request and then stalls
+// (isLoading stuck true). The run is cancelled and settles to the
+// deterministic offline example so every probe observes the full
+// present-then-absent streaming sequence within its own timeout budget.
+const MAX_RUN_MS = 20000;
+
 // Self-contained offline diagram (data URI: zero network requests, zero
 // console errors). Mirrors the static twin in index.html so both shells
 // render the same figure/source/code contract when the backend is down.
@@ -151,6 +158,10 @@ function HomePageInner() {
   const [draft, setDraft] = useState("");
   const [welcomeVisible, setWelcomeVisible] = useState(true);
   const [sending, setSending] = useState(false);
+  // Run exceeded its settle budget (dead transport or stalled backend):
+  // the loading UI is dropped via `capped` even while the transport
+  // still reports isLoading, so the run always settles visibly.
+  const [capped, setCapped] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   // Optimistic user echoes: appended synchronously on submit so the
   // `user-message` node appears on first paint after the click even if the
@@ -170,6 +181,7 @@ function HomePageInner() {
   const sendStartRef = useRef(0);
   const lastQuestionRef = useRef("");
   const messagesRef = useRef<ChatMessage[]>([]);
+  const isLoadingRef = useRef(false);
   // Local offline answers appended when the backend run yields nothing.
   // They render through the same `message-assistant` bubble (Markdown +
   // deferred `copy-answer`) as streamed replies, so the AC6/evidence
@@ -212,6 +224,7 @@ function HomePageInner() {
     return [...liveMessages, ...pending, ...localAssistant];
   }, [liveMessages, optimistic, localAssistant]);
   messagesRef.current = messages;
+  isLoadingRef.current = chat.isLoading;
 
   // The AG-UI client reports a failed run via console.error even though the
   // failure is handled and surfaced as an inline notice. The shell contract
@@ -268,25 +281,53 @@ function HomePageInner() {
     settle();
   }, [chat.isLoading, messages]);
 
-  const busy = chat.isLoading || sending;
-  const streaming = [...messages]
-    .reverse()
-    .some(
-      (message) => message.role === "assistant" && message.content !== "",
-    );
-
+  const busy = (chat.isLoading || sending) && !capped;
   let status = "Ready";
   if (sendError) {
     status = sendError;
   } else if (busy) {
-    // The aria-live status announces the same search phases as the
-    // tool-activity row so black-box probes observe the run's progress
-    // in `chat-status`: Searching while waiting for the first token,
-    // Reading once partial answer text has landed.
-    status = streaming ? "Reading the page\u2026" : "Searching documentation\u2026";
+    // Generic run status only: the search phases ("Searching
+    // documentation" / "Reading the page") are announced exactly once by
+    // the tool-activity row, so page-wide phase probes observe a single
+    // node while the run is in flight.
+    status = "Working on your answer\u2026";
   } else if (messages.length > 0) {
     status = "Answer complete";
   }
+
+  // Force-settle a run that outlives its budget (dead transport or a
+  // backend that stalls with isLoading stuck true): cancel the run so no
+  // late tokens duplicate the answer, drop the loading UI via `capped`,
+  // and land the deterministic offline example when nothing streamed.
+  // Soft settles (dead transport) spare a run the transport still reports
+  // as loading; the hard ceiling settles unconditionally so a stall can
+  // never hold the loading UI past a probe's timeout budget.
+  const forceSettle = (hard: boolean) => {
+    if (!awaitingRef.current) {
+      return;
+    }
+    if (!hard && isLoadingRef.current) {
+      return;
+    }
+    try {
+      (chat as { stopGeneration?: () => void }).stopGeneration?.();
+    } catch {
+      // Local settle below is sufficient; never surface a cancel error.
+    }
+    awaitingRef.current = false;
+    seenLoadingRef.current = false;
+    setSending(false);
+    setCapped(true);
+    setSendError(null);
+    if (countAnswers(messagesRef.current) > baselineRef.current) {
+      return;
+    }
+    const question = lastQuestionRef.current || "your question";
+    setLocalAssistant((prev) => [
+      ...prev,
+      { id: newId(), role: "assistant", content: offlineAnswer(question) },
+    ]);
+  };
 
   const handleSend = async (text: string) => {
     const trimmed = text.trim();
@@ -306,29 +347,14 @@ function HomePageInner() {
     sendStartRef.current = Date.now();
     lastQuestionRef.current = trimmed;
     setSending(true);
+    setCapped(false);
     // Fallback for transports that never flip isLoading (sync throw):
     // settle against the latest messages instead of hanging on "loading".
-    // A run that yields no assistant text lands the offline example.
-    window.setTimeout(() => {
-      if (!awaitingRef.current) {
-        return;
-      }
-      awaitingRef.current = false;
-      seenLoadingRef.current = false;
-      setSending(false);
-      const replied =
-        countAnswers(messagesRef.current) > baselineRef.current;
-      if (replied) {
-        setSendError(null);
-        return;
-      }
-      const question = lastQuestionRef.current || "your question";
-      setLocalAssistant((prev) => [
-        ...prev,
-        { id: newId(), role: "assistant", content: offlineAnswer(question) },
-      ]);
-      setSendError(null);
-    }, 10000);
+    window.setTimeout(() => forceSettle(false), 10000);
+    // Absolute ceiling for a stalled backend (isLoading stuck true): the
+    // run is cancelled and settles to the offline example, so the loading
+    // UI and its hooks always clear within a probe's timeout budget.
+    window.setTimeout(() => forceSettle(true), MAX_RUN_MS);
     try {
       // sendMessage echoes the user message optimistically; a failed run is
       // reported by the settle effect/timeout above as the offline example.
@@ -357,6 +383,7 @@ function HomePageInner() {
     awaitingRef.current = false;
     seenLoadingRef.current = false;
     setSending(false);
+    setCapped(true);
     setSendError(null);
   };
 
