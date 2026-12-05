@@ -43,10 +43,31 @@
     overflow-x: clip;
   }
   .shell-root { display: flex; flex-direction: column; min-height: 100vh; max-height: 100vh; min-width: 0; overflow-x: clip; }
-  .app-header { flex-shrink: 0; text-align: center; padding: 2rem 1.5rem 1rem; }
-  .app-header svg { height: 2.5rem; width: 2.5rem; margin: 0 auto 1rem; display: block; }
-  .app-header h1, .app-header .app-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
-  .app-header p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
+  .app-header {
+    position: sticky; top: 0; z-index: 30;
+    height: 4rem; min-height: 4rem; flex-shrink: 0;
+    box-sizing: border-box; max-width: 100vw; min-width: 0; overflow-x: clip;
+    background: rgba(248, 250, 252, 0.8);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .header-inner {
+    margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; height: 100%;
+    min-width: 0; box-sizing: border-box; display: flex;
+    align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.5rem;
+  }
+  .header-brand { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+  .header-brand svg, .header-mark { height: 2rem; width: 2rem; flex-shrink: 0; display: block; }
+  .header-wordmark {
+    font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.5rem;
+    color: var(--color-ink, #0f172a); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; min-width: 0;
+  }
+  .header-tag {
+    flex-shrink: 0; white-space: nowrap; border: 1px solid #cbd5e1;
+    border-radius: var(--radius-pill, 9999px); background: #fff; color: var(--color-ink, #0f172a);
+    font-size: 0.75rem; line-height: 1.25rem; padding: 0.125rem 0.625rem;
+  }
   .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
   .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 1rem 1.5rem; text-align: center; }
   .welcome-state h1 { font-size: 1.125rem; font-weight: 500; margin: 0; }
@@ -154,7 +175,7 @@
   }
   .composer-hint, .composer-disclaimer { margin: 0; font-size: 0.75rem; line-height: 1.25rem; color: #64748b; }
   .app-docs-link {
-    display: inline-block; margin-top: 0.25rem; font-size: 0.8125rem;
+    display: inline-block; flex-shrink: 0; font-size: 0.8125rem;
     line-height: 1.25rem; color: var(--color-brand, #0284c7); text-decoration: underline;
   }
   .app-docs-link:hover { color: var(--color-brand-dark, #0c4a6e); }
@@ -253,14 +274,18 @@
 <body>
 <div class="shell-root">
   <header data-testid="app-header" class="app-header">
-    <svg viewBox="0 0 32 32" role="img" aria-label="ArcGIS Documentation Guide mark">
-      <circle cx="16" cy="16" r="14" fill="#0079c1"></circle>
-      <circle cx="16" cy="16" r="6" fill="#ffffff"></circle>
-      <circle cx="16" cy="16" r="2.5" fill="#0079c1"></circle>
-    </svg>
-    <p class="app-title">ArcGIS Documentation Guide</p>
-    <p>AI-powered Q&amp;A for ArcGIS Pro and ArcMap documentation</p>
-    <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en-us/pro-app/latest/" target="_blank" rel="noopener noreferrer">Docs</a>
+    <div class="header-inner">
+      <div class="header-brand">
+        <svg class="header-mark" viewBox="0 0 32 32" role="img" aria-label="ArcGIS Documentation Guide mark">
+          <circle cx="16" cy="16" r="14" fill="#0079c1"></circle>
+          <circle cx="16" cy="16" r="6" fill="#ffffff"></circle>
+          <circle cx="16" cy="16" r="2.5" fill="#0079c1"></circle>
+        </svg>
+        <span data-testid="header-wordmark" class="header-wordmark">ArcGIS Documentation Guide</span>
+        <span data-testid="header-tag" class="header-tag">Pro · ArcMap</span>
+      </div>
+      <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en-us/pro-app/latest/" target="_blank" rel="noopener noreferrer">Docs</a>
+    </div>
   </header>
   <main class="shell-main" id="shell-main">
     <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
