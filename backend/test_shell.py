@@ -395,7 +395,7 @@ def test_figure_fallback():
     )
     _check(
         "figure trigger keeps opening the lightbox on failure",
-        "FigureButton" in markdown and "onOpen(url, alt)" in markdown,
+        "FigureButton" in markdown and "onOpen(url, alt, event.currentTarget)" in markdown,
     )
     _check(
         "failed figure image no longer collapses to zero size",
@@ -1358,6 +1358,75 @@ def test_ac10_trailing_source():
         and "return { prose: text, sources: [] }" in text,
     )
 
+
+def test_ac11_figure_lightbox():
+    print("\n--- Test 23: AC11 figure with caption, button lightbox, Esc, focus return ---")
+    markdown = (COMPONENTS_DIR / "Markdown.tsx").read_text()
+    image = (COMPONENTS_DIR / "ChatImage.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    _check(
+        'Markdown renders data-testid="figure" with a caption',
+        'data-testid="figure"' in markdown and "md-figcaption" in markdown,
+    )
+    _check(
+        "Markdown thumbnail is a native button opening the lightbox",
+        "md-figure-button" in markdown and "<button" in markdown,
+    )
+    _check(
+        'Markdown lightbox overlay uses image-lightbox with inner lightbox node',
+        'data-testid="image-lightbox"' in markdown
+        and 'data-testid="lightbox"' in markdown
+        and 'data-testid="lightbox-close"' in markdown,
+    )
+    _check(
+        "Markdown lightbox closes on Escape",
+        '"Escape"' in markdown,
+    )
+    _check(
+        "Markdown restores focus to the opener on close",
+        "openerRef" in markdown and ".focus()" in markdown,
+    )
+    _check(
+        "Markdown opener captured from the click trigger",
+        "event.currentTarget" in markdown,
+    )
+    _check(
+        'ChatImage renders a figure with a button thumbnail',
+        "figure" in image
+        and 'data-testid="figure"' in image
+        and "md-figure-button" in image,
+    )
+    _check(
+        'ChatImage self-contained lightbox with close control',
+        'data-testid="image-lightbox"' in image
+        and 'data-testid="lightbox-close"' in image
+        and "Close image viewer" in image,
+    )
+    _check(
+        "ChatImage lightbox closes on Escape with focus return",
+        '"Escape"' in image and ".focus()" in image,
+    )
+    _check(
+        "ChatImage never links out or hides the trigger",
+        'target="_blank"' not in image
+        and 'display = "none"' not in image
+        and "display='none'" not in image,
+    )
+    _check(
+        "static twin remembers the figure trigger and restores focus",
+        "lastFigureTrigger" in text and ".focus()" in text,
+    )
+    _check(
+        "static twin autofocuses the close control on open",
+        "close.focus()" in text,
+    )
+    _check(
+        "lightbox close keeps keyboard focus visible",
+        ".md-lightbox-close:focus-visible" in css,
+    )
+
 def test():
     test_testids()
     test_composer_form()
@@ -1381,6 +1450,7 @@ def test():
     test_ac8_copy_answer()
     test_ac9_sources_heading()
     test_ac10_trailing_source()
+    test_ac11_figure_lightbox()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

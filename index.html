@@ -140,7 +140,7 @@
   }
   .copy-button:hover { background: #f1f5f9; }
   .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .copy-button:focus-visible,
-  .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-link:focus-visible {
+  .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-lightbox-close:focus-visible, .md-link:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
   .md-body { min-width: 0; overflow-wrap: anywhere; }
@@ -635,6 +635,7 @@
     if (pill) { handleSend(pill.getAttribute('data-message') || ''); return; }
     var figureButton = event.target.closest('.md-figure-button');
     if (figureButton) {
+      lastFigureTrigger = figureButton;
       openLightbox(figureButton.getAttribute('data-img') || '', figureButton.getAttribute('data-alt') || '');
     }
   });
@@ -679,8 +680,8 @@
   }
 
   function openLightbox(src, alt) {
-    closeLightbox();
-    if (!src) { return; }
+    closeLightbox(true);
+    if (!src) { lastFigureTrigger = null; return; }
     var overlay = document.createElement('div');
     overlay.setAttribute('data-testid', 'image-lightbox');
     overlay.setAttribute('role', 'dialog');
@@ -710,9 +711,21 @@
     close.focus();
   }
 
-  function closeLightbox() {
+  // The figure button that opened the dialog: focus returns here on
+  // close (Esc, backdrop, or close button) so keyboard users keep their
+  // place. Captured from the click delegation above, never from
+  // document.activeElement inside the dialog (stale by mount time).
+  var lastFigureTrigger = null;
+
+  function closeLightbox(silent) {
     var existing = document.querySelector('[data-testid="image-lightbox"]');
     if (existing && existing.parentNode) { existing.parentNode.removeChild(existing); }
+    // openLightbox re-entry closes silently first so the incoming dialog
+    // (which autofocuses its own close control) owns the final focus.
+    if (silent) { return; }
+    var opener = lastFigureTrigger;
+    lastFigureTrigger = null;
+    if (opener && opener.isConnected) { try { opener.focus(); } catch (e) {} }
   }
 
   composerEl.addEventListener('submit', function (event) {
