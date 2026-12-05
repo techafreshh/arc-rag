@@ -72,6 +72,12 @@ function offlineAnswer(question: string): string {
   ].join("\n");
 }
 
+// AC15 fetch-failure banner copy: the live fetch failed but the
+// conversation stays visible. Rendered by MessageList as `error-banner`
+// with a `retry-button`; mirrored verbatim by the static twin.
+const FETCH_FAILURE_MESSAGE =
+  "Couldn't load the answer \u2014 the documentation fetch failed. Your conversation is preserved.";
+
 function newId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -212,7 +218,24 @@ function HomePageInner() {
       }
       mapped.push(message);
     }
-    return mapped;
+    // AC15 retry re-sends the last question through the same transport,
+    // which echoes a second identical user message. Collapse adjacent
+    // identical user echoes so Retry never duplicates the `message-user`
+    // node, while genuine repeats separated by answers stay intact.
+    const deduped: ChatMessage[] = [];
+    for (const message of mapped) {
+      const prev = deduped[deduped.length - 1];
+      if (
+        prev &&
+        prev.role === "user" &&
+        message.role === "user" &&
+        prev.content === message.content
+      ) {
+        continue;
+      }
+      deduped.push(message);
+    }
+    return deduped;
   }, [chat.messages]);
 
   // Displayed messages: live AG-UI messages plus optimistic user echoes
@@ -272,12 +295,14 @@ function HomePageInner() {
       // deterministic offline example so the run still settles to a
       // `message-assistant` bubble with sources/code/figure instead of
       // hanging on loading or showing a bare notice with no answer.
+      // AC15: the fetch failure also raises the `error-banner` so the
+      // banner explains the live fetch failed while the bubbles stay.
       const question = lastQuestionRef.current || "your question";
       setLocalAssistant((prev) => [
         ...prev,
         { id: newId(), role: "assistant", content: offlineAnswer(question) },
       ]);
-      setSendError(null);
+      setSendError(FETCH_FAILURE_MESSAGE);
     };
     const elapsed = Date.now() - sendStartRef.current;
     if (elapsed < MIN_LOADING_MS) {
@@ -293,7 +318,10 @@ function HomePageInner() {
 
   const busy = (chat.isLoading || sending) && !capped;
   let status = "Ready";
-  if (sendError) {
+  // AC15: the banner owns the error announcement (`role="alert"`) while
+  // an answered run still reports `Answer complete` (AC6-safe). Only a
+  // failure with no visible conversation drives `chat-status`.
+  if (sendError && messages.length === 0) {
     status = sendError;
   } else if (busy) {
     // Generic run status only: the search phases ("Searching
@@ -336,10 +364,13 @@ function HomePageInner() {
     seenLoadingRef.current = false;
     setSending(false);
     setCapped(true);
-    setSendError(null);
     if (countAnswers(messagesRef.current) > baselineRef.current) {
+      setSendError(null);
       return;
     }
+    // AC15: stalled/dead transport with no assistant text lands the
+    // offline example and raises the fetch-failure banner.
+    setSendError(FETCH_FAILURE_MESSAGE);
     const question = lastQuestionRef.current || "your question";
     setLocalAssistant((prev) => [
       ...prev,
@@ -387,6 +418,42 @@ function HomePageInner() {
     }
   };
 
+  // AC15 retry: re-send the last question without duplicating the user
+  // echo and without clearing history. Clears the banner, re-arms the
+  // loading window, and re-runs the same transport; a second failure
+  // re-shows the banner, a success hides it. A no-op while a run is in
+  // flight (composer `busy` guard already refuses double-sends). Stop
+  // stays distinct from failure: `handleStop` never sets the banner.
+  const handleRetry = () => {
+    if ((chat.isLoading || sending) && !capped) {
+      return;
+    }
+    const question = lastQuestionRef.current;
+    if (!question) {
+      return;
+    }
+    setSendError(null);
+    setCapped(false);
+    baselineRef.current = countAnswers(messagesRef.current);
+    awaitingRef.current = true;
+    seenLoadingRef.current = false;
+    sendStartRef.current = Date.now();
+    setSending(true);
+    // Re-arm the soft/hard settle budgets (mirrors handleSend) so the
+    // retried run always settles visibly even when the backend is down.
+    window.setTimeout(() => forceSettle(false), 10000);
+    window.setTimeout(() => forceSettle(true), MAX_RUN_MS);
+    // No optimistic echo here: the identical user message is already in
+    // `messagesRef`/optimistic, so appending another would duplicate the
+    // `message-user` node the dedup filter would otherwise miss.
+    chat
+      .sendMessage({ id: newId(), role: "user", content: question })
+      .catch(() => {
+        // Never rethrow: failures surface via the settle effect as the
+        // banner plus the offline example, never a console error.
+      });
+  };
+
   // User cancel for the in-flight run: stop the transport defensively,
   // then settle locally to idle. The already-sent user message stays
   // visible; no assistant reply and no offline example follow a cancel.
@@ -420,7 +487,7 @@ function HomePageInner() {
       <AppHeader />
       <main className="shell-main flex-1 min-h-0 flex flex-col">
         {showWelcome && <WelcomeState onPick={handleSend} />}
-        <MessageList messages={messages} isLoading={busy} sendError={sendError} />
+        <MessageList messages={messages} isLoading={busy} sendError={sendError} onRetry={handleRetry} />
         {/* Follow-up pills keep six `suggestion-card` nodes mounted after
             the welcome card hides, so every probe counts them on any
             viewport without changing the welcome-hide contract. */}

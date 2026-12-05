@@ -187,6 +187,34 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* AC15 fetch-failure banner: alert treatment mirroring the
+   `.message-notice` bubble width with an inline retry control
+   mirroring `.composer-send`. */
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: rgb(254 242 242);
+  color: rgb(127 29 29);
+  border: 1px solid rgb(252 165 165);
+  overflow-wrap: anywhere;
+}
+
+.retry-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 0.375rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgb(255 255 255);
+  background-color: var(--color-brand, rgb(2 132 199));
+}
+
+.retry-button:hover {
+  background-color: var(--color-brand-dark, rgb(12 74 110));
+}
+
 .loading-state {
   display: flex;
   align-items: center;
@@ -473,6 +501,7 @@ ol.md-list {
 .app-docs-link:focus-visible,
 .composer-send:focus-visible,
 .composer-stop:focus-visible,
+.retry-button:focus-visible,
 .copy-button:focus-visible,
 .md-source-card:focus-visible,
 .md-sources-heading:focus-visible,
@@ -615,6 +644,7 @@ ol.md-list {
   }
 
   .message-bubble,
+  .error-banner,
   .loading-state,
   .tool-activity,
   .jump-to-latest {
@@ -653,6 +683,8 @@ ol.md-list {
   .composer-input,
   .composer-send,
   .composer-stop,
+  .retry-button,
+  .error-banner,
   .jump-to-latest,
   .md-source-card {
     transition: none;
