@@ -35,6 +35,58 @@ async function checkSuggestionGrid(
   expect(await countTracks(page)).toBe(expectedTracks);
 }
 
+// PRD 7.3 suggestion-card chrome: 15px semibold title, 16px/20px
+// padding, sky #f0f9ff hover, brand-tinted border, and a right arrow
+// that nudges 2px on hover. Proved from the static welcome state at
+// 1280px only, so no backend answer run is required. The arrow is a
+// real span (not a ::after pseudo-element) so innerHTML exposes it.
+async function checkSuggestionChrome(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.getByTestId('suggestion-card').first()).toBeVisible();
+  const buttons = page.locator('button[data-message]');
+  await expect(buttons).toHaveCount(6);
+  const first = buttons.first();
+  const title = first.locator('.suggestion-title');
+  await expect(title).not.toBeEmpty();
+  await expect(first.locator('.suggestion-arrow')).toHaveText('→');
+  const chrome = await first.evaluate((node) => {
+    const button = node as HTMLElement;
+    const style = getComputedStyle(button);
+    return {
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      paddingTop: style.paddingTop,
+      paddingBottom: style.paddingBottom,
+    };
+  });
+  expect(chrome.fontSize).toBe('15px');
+  expect(chrome.fontWeight).toBe('600');
+  expect(chrome.paddingTop).toBe('16px');
+  expect(chrome.paddingBottom).toBe('16px');
+  const restTransform = await first
+    .locator('.suggestion-arrow')
+    .evaluate((node) => getComputedStyle(node as HTMLElement).transform);
+  expect(restTransform === 'none' || restTransform === '').toBe(true);
+  await first.hover();
+  await expect
+    .poll(() =>
+      first.evaluate(
+        (node) => getComputedStyle(node as HTMLElement).backgroundColor,
+      ),
+    )
+    .toBe('rgb(240, 249, 255)');
+  // The arrow nudges 2px on x: matrix(1, 0, 0, 1, 2, 0) once the 0.15s
+  // transition settles, so poll until the x translation reads ~2.
+  await expect
+    .poll(() =>
+      first
+        .locator('.suggestion-arrow')
+        .evaluate((node) => getComputedStyle(node as HTMLElement).transform),
+    )
+    .toMatch(/matrix\(1, 0, 0, 1, 2(, 0)?\)/);
+}
+
 test.describe('PRD 7.2 suggestion grid 2 cols desktop', () => {
   test('static twin at 1440px: 2 columns', async ({ page }) => {
     test.skip(
@@ -66,5 +118,27 @@ test.describe('PRD 7.2 suggestion grid 2 cols desktop', () => {
       'nextjs-live project only',
     );
     await checkSuggestionGrid(page, 360, 800, 1);
+  });
+});
+
+test.describe('PRD 7.3 suggestion-card chrome at 1280px', () => {
+  test('static twin: 15px semibold card with arrow and sky hover', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'static-twin',
+      'static-twin project only',
+    );
+    await checkSuggestionChrome(page);
+  });
+
+  test('nextjs live shell: 15px semibold card with arrow and sky hover', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'nextjs-live',
+      'nextjs-live project only',
+    );
+    await checkSuggestionChrome(page);
   });
 });
