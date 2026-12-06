@@ -94,9 +94,10 @@ export const Composer: React.FC<ComposerProps> = ({
       <p data-testid="composer-hint" className="composer-hint">
         Enter to send · Shift+Enter for a new line
       </p>
+      {/* PRD 7.14 / 11 disclaimer copy; mirrored verbatim by the static twin. */}
       <p data-testid="composer-disclaimer" className="composer-disclaimer">
-        Answers are grounded in Esri&apos;s public documentation and may be
-        wrong — verify important steps in the official docs.
+        Answers are grounded in Esri&apos;s public documentation. Always
+        verify against the official page.
       </p>
     </div>
     </>
