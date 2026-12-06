@@ -298,8 +298,8 @@ body {
 }
 
 .message-user {
-  background-color: rgb(224 242 254);
-  color: rgb(12 74 110);
+  background-color: #0079c1;
+  color: #fff;
   text-align: left;
   overflow-wrap: anywhere;
 }
