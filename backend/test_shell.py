@@ -607,8 +607,8 @@ def test_ac2_empty_state():
         "ArcGIS Documentation Guide" in header,
     )
     _check(
-        "Markdown answers never render h1/h2 (h3/h4/h5 ceiling)",
-        "<h1" not in markdown and "<h2" not in markdown,
+        "Markdown answers never render h1 (h2/h3 ceiling kept)",
+        "<h1" not in markdown,
     )
     qp_match = re.search(r"function QuickPills[\s\S]*?\n\}", page)
     qp_block = qp_match.group(0) if qp_match else ""
@@ -1465,16 +1465,16 @@ def test_ac7_typography():
     index = REPO_ROOT / "index.html"
     text = index.read_text()
     _check(
-        "Markdown maps # to h3 with md-h",
+        "Markdown maps # to h2 with md-h",
+        '<h2 className="md-h"' in markdown,
+    )
+    _check(
+        "Markdown maps ## and deeper to h3 with md-h",
         '<h3 className="md-h"' in markdown,
     )
     _check(
-        "Markdown maps ## to h4 with md-h",
-        '<h4 className="md-h"' in markdown,
-    )
-    _check(
-        "Markdown maps ### to h5 with md-h",
-        '<h5 className="md-h"' in markdown,
+        "Markdown has no h4/h5 branches",
+        "<h4" not in markdown and "<h5" not in markdown,
     )
     _check(
         "Markdown renders unordered lists as ul.md-list",
@@ -1501,8 +1501,20 @@ def test_ac7_typography():
         'language-' in markdown,
     )
     _check(
-        "Markdown answers never render h1/h2 (h3/h4/h5 ceiling kept)",
-        "<h1" not in markdown and "<h2" not in markdown,
+        "Markdown answers never render h1 (h2/h3 ceiling kept)",
+        "<h1" not in markdown,
+    )
+    _check(
+        "Markdown renders blockquote as md-quote",
+        'md-quote' in markdown and '<blockquote className="md-quote"' in markdown,
+    )
+    _check(
+        "Markdown renders pipe tables as md-table with scope col",
+        'md-table' in markdown and 'scope="col"' in markdown,
+    )
+    _check(
+        "Markdown renders hr as md-hr",
+        'md-hr' in markdown and '<hr className="md-hr"' in markdown,
     )
     _check(
         'copy control shows "Copied" feedback',
@@ -1588,6 +1600,53 @@ def test_ac7_typography():
     _check(
         "static twin renders md-h, md-list, and md-inline-code",
         "md-h" in text and "md-list" in text and "md-inline-code" in text,
+    )
+    css = GLOBALS_CSS.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    _check(
+        "assistant bubble sets 16px body type",
+        "font-size: 1rem" in css and "font-size: 1rem" in style,
+    )
+    _check(
+        "assistant bubble sets 26px body leading",
+        "line-height: 1.625rem" in css and "line-height: 1.625rem" in style,
+    )
+    _check(
+        "assistant h2 sets 20px/28px",
+        "font-size: 1.25rem" in css and "line-height: 1.75rem" in css,
+    )
+    _check(
+        "assistant h3 sets 18px/26px",
+        "font-size: 1.125rem" in css and "font-size: 1.125rem" in style,
+    )
+    _check(
+        "assistant headings carry a 24px top margin",
+        "margin: 1.5rem 0 0.5rem" in css and "margin: 1.5rem 0 0.5rem" in style,
+    )
+    _check(
+        "assistant links stay underlined with an offset",
+        "text-decoration: underline" in css
+        and "text-underline-offset: 2px" in css
+        and "text-decoration: underline" in style
+        and "text-underline-offset: 2px" in style,
+    )
+    _check(
+        "assistant external links gain a CSS arrow",
+        '\u2197' in css and '\u2197' in style,
+    )
+    _check(
+        "assistant quote/table/rule styles exist in both shells",
+        "md-quote" in css and "md-quote" in style
+        and "md-table" in css and "md-table" in style
+        and "md-hr" in css and "md-hr" in style,
+    )
+    _check(
+        "static twin maps # to h2 and deeper to h3",
+        "? 'h2' : 'h3'" in text or '? \'h2\' : \'h3\'' in text,
+    )
+    _check(
+        "static twin renders quote/table/rule nodes",
+        'md-quote' in text and 'md-table' in text and 'md-hr' in text,
     )
 
 
