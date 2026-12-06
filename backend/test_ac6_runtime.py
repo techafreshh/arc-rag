@@ -112,7 +112,7 @@ def _check_shell(name, markup):
     _check(
         f"{name} docs link points at the acceptance URL",
         'data-testid="header-docs-link"' in markup
-        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in markup,
+        and 'href="https://pro.arcgis.com/en/pro-app/latest/"' in markup,
     )
     _check(
         f"{name} renders header-docs-link",

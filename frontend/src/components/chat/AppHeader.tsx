@@ -23,11 +23,11 @@ export const AppHeader: React.FC = () => {
         <a
           data-testid="header-docs-link"
           className="app-docs-link"
-          href="https://pro.arcgis.com/en-us/pro-app/latest/"
+          href="https://pro.arcgis.com/en/pro-app/latest/"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Docs
+          Esri docs
         </a>
       </div>
     </header>
