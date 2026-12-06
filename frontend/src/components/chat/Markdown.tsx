@@ -256,7 +256,7 @@ function Lightbox({
           type="button"
           data-testid="lightbox-close"
           className="md-lightbox-close"
-          aria-label="Close image viewer"
+          aria-label="Close image"
           onClick={onClose}
         >
           {"\u00D7"}

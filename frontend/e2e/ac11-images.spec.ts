@@ -72,6 +72,7 @@ async function proveFigureLightbox(page: Page, errors: string[]) {
   const closeButton = page.getByTestId('lightbox-close');
   await expect(closeButton).toBeVisible();
   await expect(closeButton).toHaveText('×');
+  await expect(closeButton).toHaveAttribute('aria-label', 'Close image');
   await expect(closeButton).toBeFocused();
 
   // Esc closes and focus returns to the opener.
