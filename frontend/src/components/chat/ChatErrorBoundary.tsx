@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AppHeader } from "@/components/chat/AppHeader";
+import { SkipLink } from "@/components/chat/SkipLink";
 import { WelcomeState } from "@/components/chat/WelcomeState";
 import { MessageList } from "@/components/chat/MessageList";
 import { Composer } from "@/components/chat/Composer";
@@ -39,6 +40,7 @@ export class ChatErrorBoundary extends React.Component<
     }
     return (
       <div className="flex flex-col h-screen shell-root">
+        <SkipLink />
         <AppHeader />
         <main className="shell-main flex-1 min-h-0 flex flex-col">
           <WelcomeState onPick={() => {}} />

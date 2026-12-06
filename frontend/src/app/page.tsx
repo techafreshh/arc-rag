@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { installCopilotErrorFilter } from "@/components/chat/quietCopilotErrors";
 import { CopilotKit, useCopilotChatInternal } from "@copilotkit/react-core";
 import { AppHeader } from "@/components/chat/AppHeader";
+import { SkipLink } from "@/components/chat/SkipLink";
 import { WelcomeState, DEFAULT_SUGGESTIONS } from "@/components/chat/WelcomeState";
 import { MessageList, type ChatMessage } from "@/components/chat/MessageList";
 import { Composer } from "@/components/chat/Composer";
@@ -559,6 +560,7 @@ function HomePageInner() {
 
   return (
     <div className="flex flex-col h-screen shell-root">
+      <SkipLink />
       <AppHeader />
       <main className="shell-main flex-1 min-h-0 flex flex-col">
         {showWelcome && <WelcomeState onPick={handleSend} />}

@@ -47,6 +47,7 @@ export const Composer: React.FC<ComposerProps> = ({
     <>
     <form
       data-testid="composer"
+      id="composer"
       className="composer"
       onSubmit={(e) => {
         e.preventDefault();
@@ -55,6 +56,7 @@ export const Composer: React.FC<ComposerProps> = ({
     >
       <textarea
         data-testid="composer-input"
+        id="composer-input"
         className="composer-input"
         placeholder={placeholder}
         aria-label="Message"

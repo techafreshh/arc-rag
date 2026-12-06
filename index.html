@@ -43,6 +43,17 @@
     overflow-x: clip;
   }
   .shell-root { display: flex; flex-direction: column; min-height: 100vh; max-height: 100vh; min-width: 0; overflow-x: clip; }
+  /* PRD 10 skip link (parity with frontend/src/app/globals.css .skip-link):
+     visually hidden until focused, never hidden from the Tab order or
+     the interactive snapshot. */
+  .skip-link {
+    position: absolute; top: -3rem; left: 1rem; z-index: 40;
+    border-radius: var(--radius-md, 0.75rem); padding: 0.5rem 1rem;
+    font-size: 0.875rem; font-weight: 600; line-height: 1.25rem;
+    color: #fff; background: var(--color-brand, #0284c7);
+    text-decoration: none; transition: top 0.15s ease-in-out;
+  }
+  .skip-link:focus, .skip-link:focus-visible { top: 0.5rem; }
   .app-header {
     position: sticky; top: 0; z-index: 30;
     height: 4rem; min-height: 4rem; flex-shrink: 0;
@@ -191,7 +202,7 @@
   }
   .copy-button:hover { background: #f1f5f9; }
   .welcome-pill:focus-visible, .suggestion-card:focus-visible, .app-docs-link:focus-visible, .composer-input:focus-visible, .composer-send:focus-visible, .composer-stop:focus-visible, .retry-button:focus-visible, .copy-button:focus-visible,
-  .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-lightbox-close:focus-visible, .md-link:focus-visible, .jump-to-latest:focus-visible {
+  .md-source-card:focus-visible, .md-sources-heading:focus-visible, .md-figure-button:focus-visible, .md-lightbox-close:focus-visible, .md-link:focus-visible, .jump-to-latest:focus-visible, .skip-link:focus-visible {
     outline: 2px solid #0ea5e9; outline-offset: 2px;
   }
   .md-body { min-width: 0; overflow-wrap: anywhere; }
@@ -267,12 +278,14 @@
     /* AC19 explicit pulse kill: Tailwind utilities have no transition to
        neutralize via the selector list, so they are pinned to static. */
     .animate-pulse, .animate-ping, .animate-spin, .animate-bounce { animation: none !important; }
-    .welcome-pill, .suggestion-card, .copy-button, .composer-input, .composer-send, .composer-stop, .retry-button, .error-banner, .jump-to-latest, .md-source-card, .message-scroll, .md-figure-button, .md-lightbox, .md-lightbox-inner { transition: none; }
+    .welcome-pill, .suggestion-card, .copy-button, .composer-input, .composer-send, .composer-stop, .retry-button, .error-banner, .jump-to-latest, .skip-link, .md-source-card, .message-scroll, .md-figure-button, .md-lightbox, .md-lightbox-inner { transition: none; }
   }
 </style>
 </head>
 <body>
 <div class="shell-root">
+  <!-- PRD 10 skip link (parity with SkipLink in frontend/src/components/chat/): first Tab stop, jumps to #composer-input. -->
+  <a data-testid="skip-link" class="skip-link" href="#composer-input">Skip to composer</a>
   <header data-testid="app-header" class="app-header">
     <div class="header-inner">
       <div class="header-brand">
