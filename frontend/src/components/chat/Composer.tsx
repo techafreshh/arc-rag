@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface ComposerProps {
   onSend: (text: string) => void;
@@ -32,6 +32,18 @@ export const Composer: React.FC<ComposerProps> = ({
   const trimmed = current.trim();
   const isDisabled = !trimmed || busy;
 
+  // PRD 7.12 composer chrome: auto-grow the field from 1 to at most
+  // 6 rows (max-height: 9rem), then scroll internally.
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) {
+      return;
+    }
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }, [current]);
+
   const submit = () => {
     // While a run is in flight the composer is busy: refuse double-sends
     // so the optimistic echo stays a single `message-user` node.
@@ -55,15 +67,21 @@ export const Composer: React.FC<ComposerProps> = ({
       }}
     >
       <textarea
+        ref={inputRef}
         data-testid="composer-input"
         id="composer-input"
         className="composer-input"
         placeholder={placeholder}
         aria-label="Message"
-        rows={2}
+        rows={1}
         value={current}
         onChange={(e) => setCurrent(e.target.value)}
         onKeyDown={(e) => {
+          // Escape blurs the field without sending or clearing text.
+          if (e.key === "Escape") {
+            (e.target as HTMLElement).blur();
+            return;
+          }
           // Plain Enter sends; Shift+Enter falls through so the browser
           // inserts a newline without sending.
           if (e.key === "Enter" && !e.shiftKey) {
@@ -78,8 +96,9 @@ export const Composer: React.FC<ComposerProps> = ({
         className="composer-send"
         disabled={isDisabled}
         aria-disabled={isDisabled}
+        aria-label="Send"
       >
-        Send
+        <span aria-hidden="true">↑</span>
       </button>
       {busy && (
         <button
