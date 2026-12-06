@@ -32,6 +32,7 @@ async function checkSuggestionGrid(
   await page.goto('/');
   await expect(page.getByTestId('composer')).toBeVisible();
   await expect(page.getByTestId('suggestion-card').first()).toBeVisible();
+  await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
   expect(await countTracks(page)).toBe(expectedTracks);
 }
 
