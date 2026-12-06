@@ -92,7 +92,7 @@
   }
   .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
   .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 1rem 1.5rem; text-align: center; }
-  .welcome-state h1 { font-size: 1.125rem; font-weight: 500; margin: 0; }
+  .welcome-state h1 { font-size: 2.5rem; line-height: 2.75rem; font-weight: 500; margin: 0; }
   .welcome-state p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
   .welcome-pills, .quick-pills {
     display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
@@ -315,6 +315,8 @@
     .welcome-pill, .suggestion-card { width: 100%; max-width: 100%; text-align: left; }
     .composer { padding-left: 1rem; padding-right: 1rem; }
     .message-bubble, .error-banner, .loading-state, .tool-activity { width: calc(100% - 2rem); }
+    /* PRD 5/7.2 hero type: 32px/38px mobile override. */
+    .welcome-state h1 { font-size: 2rem; line-height: 2.375rem; }
     /* PRD 7.5: keep the right-aligned user bubble overflow-free at 360px. */
     .message-bubble.message-user {
       width: fit-content;
@@ -859,7 +861,7 @@
       var hasPartial = messages.some(function (message) {
         return message.role === 'assistant' && message.content;
       });
-      var phase = hasPartial ? 'Reading the page…' : 'Searching documentation…';
+      var phase = hasPartial ? 'Reading the page…' : 'Researching documentation…';
       html += '<div data-testid="loading-state" class="loading-state">' +
         '<span data-testid="streaming-indicator" class="loading-dots" aria-hidden="true">' +
         '<span>.</span><span>.</span><span>.</span></span><span>Loading answer…</span>' +

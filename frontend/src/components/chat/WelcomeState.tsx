@@ -43,7 +43,7 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
 }) => {
   return (
     <section data-testid="welcome-state" className="welcome-state">
-      <h1 data-testid="welcome-heading" className="text-lg font-medium">
+      <h1 data-testid="welcome-heading" className="font-medium">
         What do you want to learn?
       </h1>
       <p data-testid="welcome-subline" className="text-sm text-slate-500 mt-1">
