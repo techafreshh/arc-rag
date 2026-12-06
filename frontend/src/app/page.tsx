@@ -395,7 +395,7 @@ function HomePageInner() {
   if (sendError && messages.length === 0) {
     status = sendError;
   } else if (busy) {
-    // Generic run status only: the search phases ("Searching
+    // Generic run status only: the search phases ("Researching
     // documentation" / "Reading the page") are announced exactly once by
     // the tool-activity row, so page-wide phase probes observe a single
     // node while the run is in flight.

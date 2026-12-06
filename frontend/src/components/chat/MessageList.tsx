@@ -142,7 +142,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             >
               {hasPartialAnswer
                 ? "Reading the page…"
-                : "Searching documentation…"}
+                : "Researching documentation…"}
             </div>
           </div>
         )}
