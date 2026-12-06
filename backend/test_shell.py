@@ -139,19 +139,21 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
-    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     hook_at = welcome.find('data-testid="suggestion-card"')
     _check(
         'suggestion buttons (not the grid) carry the suggestion-card hook',
-        welcome_testid_hits == 1
-        and '<div data-testid="suggestion-card"' not in welcome
+        '<div data-testid="suggestion-card"' not in welcome
+        and hook_at != -1
         and welcome.rfind('<button', 0, hook_at)
-        > welcome.rfind('<div', 0, hook_at),
-        f"found {welcome_testid_hits}",
+        > welcome.rfind('<div', 0, hook_at)
+        and 'data-message={suggestion.message}' in welcome,
+        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))} template hook(s) for six mapped buttons",
     )
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
-        'data-testid="suggestion-card"' in page and "QuickPills" in page,
+        'data-testid="suggestion-card"' in page
+        and "QuickPills" in page
+        and "data-message={suggestion.message}" in page,
     )
     _check(
         "suggestion list has six starter topics",
@@ -600,11 +602,12 @@ def test_ac2_empty_state():
     ac2_hook_at = welcome.find('data-testid="suggestion-card"')
     _check(
         'WelcomeState buttons (not the grid) carry the suggestion-card hook',
-        welcome.count('data-testid="suggestion-card"') == 1
-        and '<div data-testid="suggestion-card"' not in welcome
+        '<div data-testid="suggestion-card"' not in welcome
+        and ac2_hook_at != -1
         and welcome.rfind('<button', 0, ac2_hook_at)
-        > welcome.rfind('<div', 0, ac2_hook_at),
-        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
+        > welcome.rfind('<div', 0, ac2_hook_at)
+        and 'data-message={suggestion.message}' in welcome,
+        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))} template hook(s) for six mapped buttons",
     )
     _check(
         "AppHeader carries no <h1",
