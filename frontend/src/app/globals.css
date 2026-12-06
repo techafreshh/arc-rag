@@ -193,6 +193,13 @@ body {
   text-align: center;
 }
 
+/* PRD 5/7.2 hero type: 40px/44px desktop confined to the welcome-state
+   heading so the assistant/user bubbles keep their own scale. */
+.welcome-state h1 {
+  font-size: 2.5rem;
+  line-height: 2.75rem;
+}
+
 .welcome-pills {
   display: flex;
   flex-wrap: wrap;
@@ -949,6 +956,12 @@ ol.md-list {
     width: fit-content;
     max-width: 85%;
     margin: 0.5rem 1rem 0.5rem auto;
+  }
+
+  /* PRD 5/7.2 hero type: 32px/38px mobile override. */
+  .welcome-state h1 {
+    font-size: 2rem;
+    line-height: 2.375rem;
   }
 }
 
