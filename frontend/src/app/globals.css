@@ -699,9 +699,21 @@ ol.md-list {
   background-color: rgb(15 23 42);
   color: rgb(226 232 240);
   border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 2rem 1rem 0.75rem;
   font-size: 0.8125rem;
   line-height: 1.5rem;
+}
+
+/* PRD 7.7 code-block language label: verbatim fence text pinned top-left
+   over the dark pre; decorative so copy control stays top-right. */
+.md-code-lang {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: #94a3b8;
+  pointer-events: none;
 }
 
 .md-copy-code {

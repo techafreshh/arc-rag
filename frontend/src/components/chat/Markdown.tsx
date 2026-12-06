@@ -487,6 +487,7 @@ function parseBlocks(
       const code = codeLines.join("\n");
       push(
         <div className="md-code" data-testid="code-block">
+          <span data-testid="code-language" className="md-code-lang" aria-hidden="true">{language}</span>
           <pre>
             <code className={`language-${language}`}>{code}</code>
           </pre>

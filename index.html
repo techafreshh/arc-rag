@@ -258,7 +258,11 @@
   .md-code { position: relative; margin: 0.5rem 0; max-width: 100%; }
   .md-code pre {
     max-width: 100%; overflow-x: auto; background: #0f172a; color: #e2e8f0;
-    border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.8125rem; line-height: 1.5rem; margin: 0;
+    border-radius: 0.75rem; padding: 2rem 1rem 0.75rem; font-size: 0.8125rem; line-height: 1.5rem; margin: 0;
+  }
+  .md-code-lang {
+    position: absolute; top: 0.5rem; left: 0.75rem; font-size: 0.75rem;
+    line-height: 1rem; color: #94a3b8; pointer-events: none;
   }
   .md-copy-code { position: absolute; top: 0.5rem; right: 0.5rem; }
   .md-copy-answer { margin-top: 0.5rem; }
@@ -600,7 +604,9 @@
         while (i < lines.length && !/^```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i += 1; }
         i += 1;
         var code = escapeHtml(codeLines.join('\n'));
-        html += '<div class="md-code" data-testid="code-block"><pre><code class="language-' + lang + '">' + code + '</code></pre>' +
+        html += '<div class="md-code" data-testid="code-block">' +
+          '<span data-testid="code-language" class="md-code-lang" aria-hidden="true">' + escapeHtml(lang) + '</span>' +
+          '<pre><code class="language-' + lang + '">' + code + '</code></pre>' +
           '<button type="button" data-testid="copy-code" class="copy-button md-copy-code" ' +
           'data-copy="' + escapeHtml(codeLines.join('\n')) + '" aria-label="Copy code block">Copy</button></div>';
         continue;

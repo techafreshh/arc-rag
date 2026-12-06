@@ -29,8 +29,21 @@ function textOf(node: any): string {
 // `Markdown.tsx` `parseBlocks`, with the optimistic `CopyButton`.
 function CodeBlock(props: any) {
   const text = textOf(props?.children);
+  // Mirror the fence language from the child <code className> so the
+  // parity barrel carries the same visible label as Markdown.tsx.
+  let language = "text";
+  const codeChild = Array.isArray(props?.children) ? props.children[0] : props?.children;
+  const className =
+    codeChild && typeof codeChild === "object" && typeof (codeChild as any)?.props?.className === "string"
+      ? (codeChild as any).props.className
+      : "";
+  const langMatch = /language-([\w-]+)/.exec(className);
+  if (langMatch) {
+    language = langMatch[1];
+  }
   return (
     <div className="md-code" data-testid="code-block">
+      <span data-testid="code-language" className="md-code-lang" aria-hidden="true">{language}</span>
       <pre>{props?.children}</pre>
       <CopyButton
         text={text}
