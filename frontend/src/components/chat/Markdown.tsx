@@ -423,8 +423,34 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span className="md-source-title">{source.title}</span>
-              <span className="md-source-domain">{domainOf(source.url)}</span>
+              <svg
+                className="md-source-icon md-source-globe"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18" />
+                <path d="M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z" />
+              </svg>
+              <span className="md-source-text">
+                <span className="md-source-title">{source.title}</span>
+                <span className="md-source-domain">{domainOf(source.url)}</span>
+              </span>
+              <svg
+                className="md-source-icon md-source-external"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M14 4h6v6" />
+                <path d="M20 4L10 14" />
+                <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5" />
+              </svg>
             </a>
           ))}
         </div>

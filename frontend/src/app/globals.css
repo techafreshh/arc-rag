@@ -845,14 +845,29 @@ ol.md-list {
 
 .md-source-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 0;
   border: 1px solid var(--color-border, rgb(203 213 225));
   border-radius: 0.75rem;
   padding: 0.5rem 0.75rem;
   background-color: var(--color-surface, rgb(255 255 255));
   text-decoration: none;
+}
+
+.md-source-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0.125rem;
+}
+
+.md-source-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
 }
 
 .md-source-card:hover {

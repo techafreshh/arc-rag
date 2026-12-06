@@ -1784,6 +1784,30 @@ def test_ac9_sources_heading():
         "static twin keeps the pro/desktop evidence URLs",
         "pro.arcgis.com" in text and "desktop.arcgis.com" in text,
     )
+    _check(
+        "source-cards carry an inline globe svg in the live shell",
+        "<svg" in markdown
+        and "md-source-globe" in markdown
+        and 'aria-hidden="true"' in markdown,
+    )
+    _check(
+        "source-cards carry an inline external-link svg in the live shell",
+        "<svg" in markdown
+        and "md-source-external" in markdown
+        and 'aria-hidden="true"' in markdown,
+    )
+    _check(
+        "source-cards carry an inline globe svg in the static twin",
+        "<svg" in text
+        and "md-source-globe" in text
+        and 'aria-hidden="true"' in text,
+    )
+    _check(
+        "source-cards carry an inline external-link svg in the static twin",
+        "<svg" in text
+        and "md-source-external" in text
+        and 'aria-hidden="true"' in text,
+    )
 
 
 
