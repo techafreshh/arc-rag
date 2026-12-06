@@ -1952,6 +1952,38 @@ def test_ac11_figure_lightbox():
         "lightbox close keeps keyboard focus visible",
         ".md-lightbox-close:focus-visible" in css,
     )
+    # PRD 7.9 figure/lightbox tokens.
+    _check(
+        "PRD 7.9: thumbnail image carries the 1px slate-soft border",
+        "border: 1px solid var(--color-border-soft, rgb(226 232 240))" in css,
+    )
+    _check(
+        "PRD 7.9: lightbox overlay uses rgba(15, 23, 42, 0.82)",
+        "rgba(15, 23, 42, 0.82)" in css
+        and "rgba(15 23 42, 0.8)" not in css,
+    )
+    _check(
+        "PRD 7.9: enlarged lightbox image caps at 90vh with a 1px border",
+        "max-height: 90vh" in css
+        and "border: 1px solid var(--color-surface, rgb(255 255 255))" in css
+        and "max-height: 85vh" not in css,
+    )
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    _check(
+        "PRD 7.9 static twin: thumbnail image carries the 1px border",
+        "border: 1px solid #e2e8f0" in style,
+    )
+    _check(
+        "PRD 7.9 static twin: overlay uses rgba(15, 23, 42, 0.82)",
+        "rgba(15, 23, 42, 0.82)" in style
+        and "rgba(15, 23, 42, 0.8)" not in style,
+    )
+    _check(
+        "PRD 7.9 static twin: enlarged image caps at 90vh with a 1px border",
+        "max-height: 90vh" in style
+        and "border: 1px solid #fff" in style
+        and "max-height: 85vh" not in style,
+    )
 
 def test_ac17_keyboard():
     print("\n--- Test 27: AC17 keyboard-only reach with visible focus ring ---")

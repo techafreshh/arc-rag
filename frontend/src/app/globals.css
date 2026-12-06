@@ -768,6 +768,8 @@ ol.md-list {
   max-width: 100%;
   height: auto;
   border-radius: 0.75rem;
+  /* PRD 7.9: 1px thumbnail border on the light assistant bubble. */
+  border: 1px solid var(--color-border-soft, rgb(226 232 240));
 }
 
 .md-img-fallback {
@@ -799,7 +801,7 @@ ol.md-list {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background-color: rgba(15 23 42, 0.8);
+  background-color: rgba(15, 23, 42, 0.82);
 }
 
 .md-lightbox-inner {
@@ -811,8 +813,10 @@ ol.md-list {
 .md-lightbox-img {
   display: block;
   max-width: 100%;
-  max-height: 85vh;
+  max-height: 90vh;
   border-radius: 0.75rem;
+  /* PRD 7.9: white hairline so the enlarged image reads on the dark overlay. */
+  border: 1px solid var(--color-surface, rgb(255 255 255));
 }
 
 .md-lightbox-close {
