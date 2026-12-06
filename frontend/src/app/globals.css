@@ -316,10 +316,25 @@ body {
   line-height: 1.5rem;
 }
 
-.message-user {
+/* PRD 7.5 user bubble: right-aligned chat bubble (mirrored by the
+   static twin in index.html). `fit-content` + `margin-left: auto`
+   shrink-wraps short questions to the right edge; `pre-wrap` keeps
+   line breaks while `overflow-wrap` avoids overflow. */
+.message-bubble.message-user {
+  margin: 0.5rem 1.5rem 0.5rem auto;
+  width: fit-content;
+  max-width: 85%;
+  border-radius: var(--radius-md, 0.75rem);
+  border-bottom-right-radius: 0.25rem;
+  white-space: pre-wrap;
   background-color: #0079c1;
   color: #fff;
   text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.message-user-text {
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -804,6 +819,13 @@ ol.md-list {
   .tool-activity,
   .jump-to-latest {
     width: calc(100% - 2rem);
+  }
+
+  /* PRD 7.5: keep the right-aligned user bubble overflow-free at 360px. */
+  .message-bubble.message-user {
+    width: fit-content;
+    max-width: 85%;
+    margin: 0.5rem 1rem 0.5rem auto;
   }
 }
 

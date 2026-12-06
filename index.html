@@ -133,7 +133,24 @@
     border-radius: var(--radius-md, 0.75rem); padding: 0.625rem 0.875rem; font-size: 0.875rem; line-height: 1.5rem;
     overflow-wrap: anywhere;
   }
-  .message-user { background: #0079c1; color: #fff; }
+  /* PRD 7.5 user bubble: right-aligned chat bubble (parity with
+     frontend/src/app/globals.css). */
+  .message-bubble.message-user {
+    margin: 0.5rem 1.5rem 0.5rem auto;
+    width: fit-content;
+    max-width: 85%;
+    border-radius: var(--radius-md, 0.75rem);
+    border-bottom-right-radius: 0.25rem;
+    white-space: pre-wrap;
+    background: #0079c1;
+    color: #fff;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .message-user-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .message-assistant { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; }
   /* AC15 fetch-failure banner: alert treatment mirroring the bubble
      width with an inline retry control mirroring `.composer-send`. */
@@ -269,6 +286,12 @@
     .welcome-pill, .suggestion-card { width: 100%; max-width: 100%; text-align: left; }
     .composer { padding-left: 1rem; padding-right: 1rem; }
     .message-bubble, .error-banner, .loading-state, .tool-activity { width: calc(100% - 2rem); }
+    /* PRD 7.5: keep the right-aligned user bubble overflow-free at 360px. */
+    .message-bubble.message-user {
+      width: fit-content;
+      max-width: 85%;
+      margin: 0.5rem 1rem 0.5rem auto;
+    }
   }
   @media (min-width: 40rem) {
     .suggestion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
