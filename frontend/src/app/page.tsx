@@ -564,6 +564,15 @@ function HomePageInner() {
       <AppHeader />
       <main className="shell-main flex-1 min-h-0 flex flex-col">
         {showWelcome && <WelcomeState onPick={handleSend} />}
+        {/* PRD 10 one-h1-per-state: the conversation state keeps exactly one
+            h1 (screen-reader-only, so the visual design is unchanged) once
+            the welcome-state unmounts. Markdown can never leak a second h1:
+            parseBlocks demotes `#` to h3. */}
+        {!showWelcome && (
+          <h1 data-testid="conversation-heading" className="sr-only">
+            Conversation
+          </h1>
+        )}
         <MessageList messages={messages} isLoading={busy} sendError={sendError} onRetry={handleRetry} />
         {/* Follow-up pills keep six `suggestion-card` nodes mounted after
             the welcome card hides, so every probe counts them on any

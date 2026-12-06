@@ -54,6 +54,13 @@
     text-decoration: none; transition: top 0.15s ease-in-out;
   }
   .skip-link:focus, .skip-link:focus-visible { top: 0.5rem; }
+  /* PRD 10 conversation heading (parity with frontend/src/app/globals.css
+     .sr-only): visually-hidden h1 keeping exactly one h1 per state in the
+     accessibility tree without changing the centered-chat visual design. */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
   .app-header {
     position: sticky; top: 0; z-index: 30;
     height: 4rem; min-height: 4rem; flex-shrink: 0;
@@ -679,13 +686,30 @@
   function renderPills() {
     // The welcome section unmounts on first send (mirroring the Next.js
     // shell's conditional render) so probes count exactly six cards.
+    // PRD 10 one-h1-per-state: the conversation state keeps exactly one
+    // screen-reader-only h1 once welcome-state unmounts (Markdown demotes
+    // `#` to h3, so assistant prose can never leak a second h1).
     if (welcomeVisible) {
+      var stale = document.querySelector('[data-testid="conversation-heading"]');
+      if (stale && stale.parentNode) { stale.parentNode.removeChild(stale); }
       if (welcomePills && !welcomePills.innerHTML) {
         welcomePills.innerHTML = SUGGESTIONS.map(pillHtml).join('');
       }
       quickPills.hidden = true;
       quickPills.innerHTML = '';
     } else {
+      if (!document.querySelector('[data-testid="conversation-heading"]')) {
+        var main = document.getElementById('shell-main');
+        var list = document.getElementById('message-list');
+        var heading = document.createElement('h1');
+        heading.setAttribute('data-testid', 'conversation-heading');
+        heading.className = 'sr-only';
+        heading.textContent = 'Conversation';
+        if (main) {
+          if (list && list.parentNode === main) { main.insertBefore(heading, list); }
+          else { main.insertBefore(heading, main.firstChild); }
+        }
+      }
       quickPills.hidden = false;
       quickPills.innerHTML = SUGGESTIONS.map(pillHtml).join('');
     }

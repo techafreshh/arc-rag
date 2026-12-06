@@ -70,6 +70,20 @@ body {
   top: 0.5rem;
 }
 
+/* PRD 10 conversation heading (mirrored by the static twin in index.html):
+   visually-hidden h1 keeping exactly one h1 per state in the
+   accessibility tree without changing the centered-chat visual design. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .app-header {
   position: sticky;
   top: 0;
