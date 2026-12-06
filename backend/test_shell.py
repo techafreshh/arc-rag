@@ -825,6 +825,109 @@ def test_ac12_composer_disabled():
     )
 
 
+def test_prd712_composer_chrome():
+    print("\n--- Test 31: PRD 7.12 composer chrome (card, circular send, auto-grow, Esc blur) ---")
+    import re
+
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    _check(
+        "Composer textarea starts at a single row",
+        "rows={1}" in composer,
+    )
+    _check(
+        "Composer textarea no longer ships rows={2}",
+        "rows={2}" not in composer,
+    )
+    _check(
+        "Composer send keeps the Send accessible name via aria-label",
+        'aria-label="Send"' in composer,
+    )
+    _check(
+        "Composer send renders the arrow glyph hidden from AT",
+        'aria-hidden="true"' in composer and "\u2191" in composer,
+    )
+    _check(
+        "Composer Escape branch blurs the field",
+        '"Escape"' in composer and ".blur()" in composer,
+    )
+    _check(
+        "Composer auto-grows the field (height from scrollHeight, capped)",
+        "useRef" in composer and "scrollHeight" in composer and "144" in composer,
+    )
+    _check(
+        "Composer keeps the submit contract (submit, testids, disabled mirror)",
+        'type="submit"' in composer
+        and 'data-testid="send-button"' in composer
+        and "disabled={isDisabled}" in composer
+        and "aria-disabled={isDisabled}" in composer,
+    )
+    _check(
+        "live composer card is a white 1px-bordered radius-xl surface",
+        "background-color: var(--color-surface, rgb(255 255 255))" in css
+        and "border: 1px solid var(--color-border, rgb(203 213 225))" in css
+        and "border-radius: 0.75rem" in css,
+    )
+    _check(
+        "live composer field is borderless, transparent, and capped at 6 rows",
+        "background: transparent" in css
+        and "border: 0" in css
+        and "resize: none" in css
+        and "max-height: 9rem" in css
+        and "overflow-y: auto" in css,
+    )
+    _check(
+        "live composer owns the focus-within ring",
+        ".composer:focus-within" in css,
+    )
+    _check(
+        "live send is a 40px circular icon button",
+        "width: 2.5rem" in css
+        and "height: 2.5rem" in css
+        and "var(--radius-pill, 9999px)" in css,
+    )
+    _check(
+        "static markup textarea starts at a single row",
+        'rows="1"' in markup and 'rows="2"' not in markup,
+    )
+    _check(
+        "static markup send keeps the Send accessible name with a hidden arrow",
+        'aria-label="Send"' in markup and "aria-hidden" in markup,
+    )
+    _check(
+        "static twin styles the white 1px-bordered radius-xl card",
+        "background-color: #fff" in style
+        and "border: 1px solid #cbd5e1" in style
+        and "border-radius: 0.75rem" in style,
+    )
+    _check(
+        "static twin styles the borderless capped field and circular send",
+        "resize: none" in style
+        and "max-height: 9rem" in style
+        and "width: 2.5rem" in style
+        and "height: 2.5rem" in style
+        and ".composer:focus-within" in style,
+    )
+    _check(
+        "static twin auto-grows the field (height from scrollHeight, capped)",
+        "function autoGrow()" in text
+        and "scrollHeight" in text
+        and "144" in text,
+    )
+    _check(
+        "static twin Escape branch blurs the field",
+        "'Escape'" in text and ".blur()" in text,
+    )
+    _check(
+        "static twin logs nothing (zero-console-error contract kept)",
+        "console." not in text,
+    )
+
+
 def test_ac13_stop_cancel():
     print("\n--- Test 24: AC13 stop-button visible while streaming and cancels ---")
     import re
@@ -2441,6 +2544,7 @@ def test():
     test_ac16_no_results()
     test_skip_link()
     test_prd73_suggestion_chrome()
+    test_prd712_composer_chrome()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
