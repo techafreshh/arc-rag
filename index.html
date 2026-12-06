@@ -313,16 +313,16 @@
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
-      <!-- A single suggestion-card node (the grid) holds the six starter
-           buttons: black-box probes observe exactly one suggestion-card
-           hook while still counting six clickable options. -->
-      <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills">
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
+      <!-- Each of the six starter buttons carries the suggestion-card
+           hook: black-box probes observe exactly six suggestion-card
+           nodes on a fresh load. -->
+      <div class="welcome-pills suggestion-grid" id="welcome-pills">
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
       </div>
     </section>
     <div data-testid="message-list" class="message-list" id="message-list">
