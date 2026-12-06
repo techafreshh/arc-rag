@@ -73,8 +73,6 @@ export const MessageList: React.FC<MessageListProps> = ({
   return (
     <div
       data-testid="message-list"
-      role="log"
-      aria-live="polite"
       className="message-list flex-1 min-h-0 flex flex-col"
     >
       <div className="message-scroll" ref={scrollRef} onScroll={handleScroll}>

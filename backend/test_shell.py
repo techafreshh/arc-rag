@@ -166,6 +166,48 @@ def test_interactive_testids():
         'aria-live="polite"' in status and 'role="status"' in status,
     )
     _check("page renders the ChatStatus region", "ChatStatus" in page)
+    # PRD 7.4 aria-live scope: the message-list container is not a live
+    # region — only chat-status announces. Scoped to the container node so
+    # CopyButton/tool-activity live regions do not trip the guard.
+    listing = (COMPONENTS_DIR / "MessageList.tsx").read_text()
+    container_at = listing.find('data-testid="message-list"')
+    container_segment = (
+        listing[container_at : container_at + 300] if container_at != -1 else ""
+    )
+    _check(
+        "message-list container carries no aria-live (PRD 7.4 scope)",
+        container_at != -1 and "aria-live" not in container_segment,
+    )
+    _check(
+        'message-list container carries no role="log" (PRD 7.4 scope)',
+        container_at != -1 and 'role="log"' not in container_segment,
+    )
+    import re as _re
+
+    _index_text = (REPO_ROOT / "index.html").read_text()
+    _markup = _re.sub(r"<script[\s\S]*?</script>", "", _index_text)
+    _ml_match = _re.search(
+        r'<div[^>]*data-testid="message-list"[^>]*>', _markup
+    )
+    _ml_node = _ml_match.group(0) if _ml_match else ""
+    _check(
+        "static twin message-list node carries no aria-live (PRD 7.4 scope)",
+        bool(_ml_match) and "aria-live" not in _ml_node,
+    )
+    _check(
+        'static twin message-list node carries no role="log" (PRD 7.4 scope)',
+        bool(_ml_match) and 'role="log"' not in _ml_node,
+    )
+    _cs_match = _re.search(
+        r'<div[^>]*data-testid="chat-status"[^>]*>', _markup
+    )
+    _cs_node = _cs_match.group(0) if _cs_match else ""
+    _check(
+        "static twin chat-status node stays an aria-live polite live region",
+        bool(_cs_match)
+        and 'aria-live="polite"' in _cs_node
+        and 'role="status"' in _cs_node,
+    )
 
 
 def test_message_contract():
