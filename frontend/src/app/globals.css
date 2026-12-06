@@ -153,6 +153,13 @@ body {
   padding: 0.125rem 0.625rem;
 }
 
+/* PRD 7.1: hide header source tag below 640px. */
+@media (max-width: 639px) {
+  .header-tag {
+    display: none;
+  }
+}
+
 .app-docs-link {
   display: inline-block;
   flex-shrink: 0;
