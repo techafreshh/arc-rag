@@ -18,7 +18,6 @@ interface HeaderMeasurement {
   sourceTag: string | null;
   docsHref: string | null;
   docsVisible: boolean;
-  tabbableDocsFirst: boolean;
 }
 
 async function measureHeader(page: Page): Promise<HeaderMeasurement> {
@@ -41,17 +40,6 @@ async function measureHeader(page: Page): Promise<HeaderMeasurement> {
     const docs = document.querySelector(
       '[data-testid="header-docs-link"]',
     ) as HTMLAnchorElement | null;
-    // Tab order: the non-focusable wordmark/tag text must not precede
-    // the docs link in the focus sequence.
-    let tabbableDocsFirst = false;
-    if (docs && document.activeElement) {
-      (document.activeElement as HTMLElement).blur?.();
-      const first = document.querySelector(
-        '[data-testid="header-docs-link"]',
-      ) as HTMLElement | null;
-      void first;
-      tabbableDocsFirst = docs.tabIndex >= 0;
-    }
     return {
       position: style.position,
       top: style.top,
@@ -62,9 +50,47 @@ async function measureHeader(page: Page): Promise<HeaderMeasurement> {
       sourceTag: sourceTag ? sourceTag.textContent?.trim() ?? null : null,
       docsHref: docs ? docs.getAttribute('href') : null,
       docsVisible: docs ? docs.getBoundingClientRect().width > 0 : false,
-      tabbableDocsFirst,
     };
   });
+}
+
+// Real keyboard proof: blur, then press physical Tabs in a bounded loop
+// recording each focused data-testid. Static DOM order and tabIndex
+// values diverge from the actual focus sequence (positive tabindex,
+// tabindex=-1, display:none, disabled controls), so only real key
+// presses catch tab-order regressions. Bound is generous, never hardcoded
+// to an exact Tab count.
+async function collectHeaderTabSequence(page: Page): Promise<(string | null)[]> {
+  await page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && typeof active.blur === 'function') {
+      active.blur();
+    }
+  });
+  const sequence: (string | null)[] = [];
+  for (let i = 0; i < 15; i += 1) {
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement as HTMLElement | null;
+      if (!active) {
+        return { testid: null as string | null, insideHeader: false };
+      }
+      const header = document.querySelector('[data-testid="app-header"]');
+      return {
+        testid: active.getAttribute('data-testid'),
+        insideHeader: header ? header.contains(active) : false,
+      };
+    });
+    sequence.push(focused.testid);
+    if (focused.testid === 'header-docs-link') {
+      expect(focused.insideHeader).toBe(true);
+      break;
+    }
+  }
+  if (!sequence.includes('header-docs-link')) {
+    throw new Error('header Tab walk never reached header-docs-link; sequence: ' + String(sequence));
+  }
+  return sequence;
 }
 
 test('PRD 7.1 header is a sticky blurred 64px bar with wordmark, tag, docs link', async ({
@@ -88,7 +114,22 @@ test('PRD 7.1 header is a sticky blurred 64px bar with wordmark, tag, docs link'
   expect(m.sourceTag).toMatch(/Pro\s*·\s*ArcMap/);
   expect(m.docsHref).toBe(ACCEPTANCE_HREF);
   expect(m.docsVisible).toBe(true);
-  expect(m.tabbableDocsFirst).toBe(true);
+
+  // Genuine keyboard proof: press real Tabs from a blurred start and
+  // record the focus sequence. The non-interactive wordmark/tag spans
+  // must never take focus, and the docs link must be the first tabbable
+  // stop inside app-header (the PRD 10 skip-link anchor renders before
+  // AppHeader, so it is the page-first stop).
+  const sequence = await collectHeaderTabSequence(page);
+  expect(sequence).toContain('header-docs-link');
+  expect(sequence).not.toContain('header-wordmark');
+  expect(sequence).not.toContain('header-tag');
+  expect(sequence).not.toContain('header-source-tag');
+  const docsIndex = sequence.indexOf('header-docs-link');
+  const headerStopsBeforeDocs = sequence
+    .slice(0, docsIndex)
+    .filter((testid) => testid !== 'skip-link' && testid !== null);
+  expect(headerStopsBeforeDocs).toEqual([]);
 
   // The bar stays fully in viewport after scrolling history to the top.
   const scrolled = await page.evaluate(() => {
@@ -110,23 +151,20 @@ test('PRD 7.1 header is a sticky blurred 64px bar with wordmark, tag, docs link'
   expect(scrolled).toBe(true);
 });
 
-test('PRD 7.1 docs link is the first Tab stop with a visible ring', async ({
+test('PRD 7.1 docs link is the first Tab stop inside the header with a visible ring', async ({
   page,
 }) => {
   await page.goto('/');
   const docs = page.getByTestId('header-docs-link');
   await expect(docs).toBeVisible();
   await expect(docs).toHaveText('Esri docs');
-  // Focus from the address bar: the wordmark/tag carry no tabindex so
-  // the docs anchor is the first Tab stop inside the header.
-  await page.keyboard.press('Tab');
-  const focused = await page.evaluate(
-    () =>
-      (document.activeElement &&
-        document.activeElement.getAttribute('data-testid')) ||
-      null,
-  );
-  expect(focused).toBe('header-docs-link');
+  // The PRD 10 skip-link anchor renders before AppHeader in both shells,
+  // so it is the page-first Tab stop; the docs anchor is the first stop
+  // inside the header (second on the page). Walk real Tabs from a blurred
+  // start and assert that order.
+  const sequence = await collectHeaderTabSequence(page);
+  expect(sequence[0]).toBe('skip-link');
+  expect(sequence[1]).toBe('header-docs-link');
   const ring = await docs.evaluate((el) => {
     const style = getComputedStyle(el);
     return { outlineWidth: style.outlineWidth, outlineStyle: style.outlineStyle };
