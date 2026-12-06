@@ -193,23 +193,34 @@
     min-width: 0; overflow-x: clip;
     background: #f8fafc; border-top: 1px solid #e2e8f0;
   }
+  /* PRD 7.12 composer chrome: the form itself is the white 1px-bordered
+     radius-xl card; the textarea is a borderless transparent field. */
   .composer {
     flex-shrink: 0; display: flex; gap: 0.5rem; align-items: flex-end;
     margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; min-width: 0; padding: 0.75rem 1.5rem 1rem;
+    background-color: #fff; border: 1px solid #cbd5e1; border-radius: 0.75rem;
   }
+  .composer:focus-within {
+    outline: 2px solid var(--color-brand, #0ea5e9); outline-offset: 0; border-color: var(--color-brand, #0ea5e9);
+  }
+  /* PRD 7.12 composer chrome: borderless transparent auto-growing field
+     (1 to at most 6 rows via max-height: 9rem, then internal scroll).
+     The focus ring lives on .composer:focus-within above. */
   .composer-input {
-    flex: 1; min-width: 0; min-height: 2.5rem; resize: vertical;
-    border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.625rem 0.875rem;
-    font: inherit; font-size: 0.875rem; line-height: 1.5rem; background: #fff; font-family: inherit;
+    flex: 1; min-width: 0; min-height: 2.5rem; max-height: 9rem; overflow-y: auto; resize: none;
+    border: 0; border-radius: 0; padding: 0.625rem 0.875rem;
+    font: inherit; font-size: 0.875rem; line-height: 1.5rem; background: transparent; font-family: inherit;
     overflow-wrap: anywhere; white-space: pre-wrap;
   }
   .composer-input::placeholder {
     color: #94a3b8;
   }
-  .composer-input:focus { outline: 2px solid var(--color-brand, #0ea5e9); outline-offset: 0; border-color: var(--color-brand, #0ea5e9); }
+  .composer-input:focus { outline: none; border-color: transparent; }
+  /* PRD 7.12 composer chrome: 40px circular icon send. */
   .composer-send {
-    flex-shrink: 0; border: 0; border-radius: var(--radius-md, 0.75rem); padding: 0.625rem 1.25rem;
-    font-size: 0.875rem; font-weight: 600; color: #fff; background: var(--color-brand, #0284c7); cursor: pointer;
+    flex-shrink: 0; width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: var(--radius-pill, 9999px); padding: 0;
+    font-size: 1rem; line-height: 1; font-weight: 600; color: #fff; background: var(--color-brand, #0284c7); cursor: pointer;
   }
   .composer-send:disabled, .composer-send[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
   .composer-meta {
@@ -380,9 +391,9 @@
   <div data-testid="chat-status" role="status" aria-live="polite" class="chat-status" id="chat-status">Ready</div>
   <form data-testid="composer" class="composer" id="composer">
     <textarea data-testid="composer-input" class="composer-input" id="composer-input"
-      placeholder="Ask about ArcGIS Pro or ArcMap&#8230;" aria-label="Message" rows="2"></textarea>
+      placeholder="Ask about ArcGIS Pro or ArcMap&#8230;" aria-label="Message" rows="1"></textarea>
     <button type="submit" data-testid="send-button" class="composer-send"
-      id="composer-send" disabled aria-disabled="true">Send</button>
+      id="composer-send" disabled aria-disabled="true" aria-label="Send"><span aria-hidden="true">↑</span></button>
     <button type="button" data-testid="stop-button" class="composer-stop"
       id="composer-stop" hidden>Stop</button>
   </form>
@@ -883,6 +894,7 @@
     fetchFailed = false;
     lastQuestion = text;
     inputEl.value = '';
+    autoGrow();
     // Busy window: keep Send mounted but dimmed and show the Stop
     // control, mirroring the live Next.js shell's busy/disabled contract.
     stopEl.hidden = false;
@@ -976,6 +988,13 @@
     var disabled = empty || sending;
     sendEl.disabled = disabled;
     sendEl.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  }
+
+  /* PRD 7.12 composer chrome: auto-grow the field from 1 to at most
+     6 rows (max-height: 9rem), then scroll internally. */
+  function autoGrow() {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 144) + 'px';
   }
 
   /* ---- Events (delegated; no console output on any path) ---- */
@@ -1096,8 +1115,15 @@
   stopEl.addEventListener('click', handleStop);
 
   inputEl.addEventListener('input', syncSendState);
+  inputEl.addEventListener('input', autoGrow);
 
   inputEl.addEventListener('keydown', function (event) {
+    /* PRD 7.12 composer chrome: Escape blurs the field without
+       sending or clearing text. */
+    if (event.key === 'Escape') {
+      inputEl.blur();
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       handleSend(inputEl.value);
@@ -1106,6 +1132,7 @@
 
   renderPills();
   renderMessages();
+  autoGrow();
   syncSendState();
 })();
 </script>
