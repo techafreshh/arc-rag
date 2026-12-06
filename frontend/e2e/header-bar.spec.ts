@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 // playwright.config.ts header): app-header, header-wordmark,
 // header-source-tag, header-tag, header-docs-link.
 
-const ACCEPTANCE_HREF = 'https://pro.arcgis.com/en-us/pro-app/latest/';
+const ACCEPTANCE_HREF = 'https://pro.arcgis.com/en/pro-app/latest/';
 
 interface HeaderMeasurement {
   position: string;
@@ -116,6 +116,7 @@ test('PRD 7.1 docs link is the first Tab stop with a visible ring', async ({
   await page.goto('/');
   const docs = page.getByTestId('header-docs-link');
   await expect(docs).toBeVisible();
+  await expect(docs).toHaveText('Esri docs');
   // Focus from the address bar: the wordmark/tag carry no tabindex so
   // the docs anchor is the first Tab stop inside the header.
   await page.keyboard.press('Tab');

@@ -1323,12 +1323,12 @@ def test_acceptance_copy():
     _check(
         'header docs link points at the acceptance URL',
         'data-testid="header-docs-link"' in header
-        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in header,
+        and 'href="https://pro.arcgis.com/en/pro-app/latest/"' in header,
     )
     _check(
         'static twin docs link points at the acceptance URL',
         'data-testid="header-docs-link"' in text
-        and 'href="https://pro.arcgis.com/en-us/pro-app/latest/"' in text,
+        and 'href="https://pro.arcgis.com/en/pro-app/latest/"' in text,
     )
     _check(
         'tool-activity phases match the acceptance vocabulary',
