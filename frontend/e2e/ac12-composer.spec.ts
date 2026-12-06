@@ -52,7 +52,7 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
       'Answers are grounded',
     );
     await expect(page.getByTestId('composer-disclaimer')).toContainText(
-      'verify important steps',
+      'Always verify against the official page',
     );
 
     const input = page.getByTestId('composer-input');
@@ -115,7 +115,7 @@ test.describe('AC12 composer Enter/Shift+Enter/disabled contract', () => {
       'Answers are grounded',
     );
     await expect(page.getByTestId('composer-disclaimer')).toContainText(
-      'verify important steps',
+      'Always verify against the official page',
     );
 
     const input = page.getByTestId('composer-input');
