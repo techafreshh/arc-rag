@@ -1787,7 +1787,21 @@ def test_ac11_figure_lightbox():
         'ChatImage self-contained lightbox with close control',
         'data-testid="image-lightbox"' in image
         and 'data-testid="lightbox-close"' in image
-        and "Close image viewer" in image,
+        and 'aria-label="Close image"' in image,
+    )
+    _check(
+        'Markdown lightbox close label is exactly Close image',
+        'aria-label="Close image"' in markdown,
+    )
+    _check(
+        'static twin lightbox close label is exactly Close image',
+        "close.setAttribute('aria-label', 'Close image')" in text,
+    )
+    _check(
+        'old lightbox close label is gone from all shells',
+        'Close image viewer' not in markdown
+        and 'Close image viewer' not in image
+        and 'Close image viewer' not in text,
     )
     _check(
         "ChatImage lightbox closes on Escape with focus return",
