@@ -151,7 +151,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .message-assistant { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; }
+  .message-assistant { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; font-size: 1rem; line-height: 1.625rem; }
   /* AC15 fetch-failure banner: alert treatment mirroring the bubble
      width with an inline retry control mirroring `.composer-send`. */
   .error-banner {
@@ -239,9 +239,21 @@
   }
   .md-body { min-width: 0; overflow-wrap: anywhere; }
   .md-p { margin: 0 0 0.5rem; }
+  .md-p:last-child { margin-bottom: 0; }
   .md-h { margin: 0.75rem 0 0.375rem; font-weight: 600; }
+  .message-assistant .md-h { font-weight: 600; margin: 1.5rem 0 0.5rem; }
+  h2.md-h { font-size: 1.25rem; line-height: 1.75rem; }
+  h3.md-h { font-size: 1.125rem; line-height: 1.625rem; }
   .md-list { margin: 0 0 0.5rem; padding-left: 1.25rem; }
-  .md-link { color: var(--color-brand, #0284c7); }
+  .md-link { color: var(--color-brand, #0284c7); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+  .md-link:hover { color: #0c4a6e; }
+  .md-link[target="_blank"]::after { content: " ↗"; font-size: 0.875em; }
+  .md-quote { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--color-brand, #0284c7); border-radius: 0 0.5rem 0.5rem 0; background: #f1f5f9; }
+  .md-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.5rem 0; }
+  .md-table { width: 100%; border-collapse: collapse; font-size: inherit; }
+  .md-table th, .md-table td { border: 1px solid #cbd5e1; padding: 0.375rem 0.625rem; text-align: left; vertical-align: top; }
+  .md-table th { font-weight: 600; background: #f1f5f9; }
+  .md-hr { border: 0; border-top: 1px solid #e2e8f0; margin: 0.75rem 0; }
   .md-inline-code { background: #f1f5f9; border-radius: 0.375rem; padding: 0.0625rem 0.375rem; font-size: 0.8125rem; }
   .md-code { position: relative; margin: 0.5rem 0; max-width: 100%; }
   .md-code pre {
@@ -556,6 +568,24 @@
     return escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   }
 
+  function splitTableRow(row) {
+    return String(row).trim().replace(/^\||\|$/g, '').split('|').map(function (cell) { return cell.trim(); });
+  }
+
+  function isTableDelimiter(line) {
+    var cells = splitTableRow(line);
+    if (!cells.length) { return false; }
+    return cells.every(function (cell) { return /^:?-{3,}:?$/.test(cell); });
+  }
+
+  function isTableHeader(line, next) {
+    return line.indexOf('|') !== -1 && next !== undefined && isTableDelimiter(next);
+  }
+
+  function isHrLine(line) {
+    return /^\s{0,3}((-\s*){3,}|(_\s*){3,}|(\*\s*){3,})\s*$/.test(line);
+  }
+
   function renderBlocks(prose) {
     var lines = prose.split('\n');
     var html = '';
@@ -577,9 +607,38 @@
       }
       var heading = line.match(/^(#{1,3})\s+(.*)$/);
       if (heading) {
-        var tag = heading[1].length === 1 ? 'h3' : (heading[1].length === 2 ? 'h4' : 'h5');
+        var tag = heading[1].length === 1 ? 'h2' : 'h3';
         html += '<' + tag + ' class="md-h">' + renderInline(heading[2]) + '</' + tag + '>';
         i += 1;
+        continue;
+      }
+      if (isHrLine(line)) {
+        html += '<hr class="md-hr">';
+        i += 1;
+        continue;
+      }
+      if (/^\s{0,3}>\s?/.test(line)) {
+        var quoted = [];
+        while (i < lines.length && /^\s{0,3}>\s?/.test(lines[i])) {
+          quoted.push(lines[i].replace(/^\s{0,3}>\s?/, ''));
+          i += 1;
+        }
+        html += '<blockquote class="md-quote">' + quoted.map(function (part) { return renderInline(part); }).join('<br>') + '</blockquote>';
+        continue;
+      }
+      if (isTableHeader(line, lines[i + 1])) {
+        var headerCells = splitTableRow(line);
+        i += 2;
+        var bodyRows = [];
+        while (i < lines.length && lines[i].trim() !== '' && lines[i].indexOf('|') !== -1) {
+          bodyRows.push(splitTableRow(lines[i]));
+          i += 1;
+        }
+        html += '<div class="md-table-wrap"><table class="md-table"><thead><tr>' + headerCells.map(function (cell) {
+          return '<th scope="col">' + renderInline(cell) + '</th>';
+        }).join('') + '</tr></thead><tbody>' + bodyRows.map(function (row) {
+          return '<tr>' + row.map(function (cell) { return '<td>' + renderInline(cell) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
         continue;
       }
       if (/^\s*[-*\u2022]\s+.+/.test(line)) {
@@ -607,7 +666,8 @@
       if (line.trim() === '') { i += 1; continue; }
       var para = [];
       while (i < lines.length && lines[i].trim() !== '' && !/^```/.test(lines[i]) &&
-        !/^#{1,3}\s/.test(lines[i]) && !/^\s*[-*\u2022]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])) {
+        !/^#{1,3}\s/.test(lines[i]) && !/^\s{0,3}>\s?/.test(lines[i]) && !isHrLine(lines[i]) &&
+        !isTableHeader(lines[i], lines[i + 1]) && !/^\s*[-*\u2022]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])) {
         para.push(lines[i]);
         i += 1;
       }

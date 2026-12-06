@@ -440,6 +440,26 @@ export const Markdown: React.FC<{ content: string }> = ({ content }) => {
   );
 };
 
+function splitTableRow(row: string): string[] {
+  return row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+}
+
+function isTableDelimiter(line: string): boolean {
+  const cells = splitTableRow(line);
+  if (cells.length === 0) {
+    return false;
+  }
+  return cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+function isTableHeader(line: string, next: string | undefined): boolean {
+  return line.includes("|") && next !== undefined && isTableDelimiter(next);
+}
+
+function isHrLine(line: string): boolean {
+  return /^\s{0,3}((-\s*){3,}|(_\s*){3,}|(\*\s*){3,})\s*$/.test(line);
+}
+
 function parseBlocks(
   prose: string,
   onOpenImage: (src: string, alt: string, trigger: HTMLElement) => void,
@@ -486,24 +506,81 @@ function parseBlocks(
       const text = heading[2];
       if (level === 1) {
         push(
+          <h2 className="md-h">
+            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
+          </h2>,
+        );
+      } else {
+        push(
           <h3 className="md-h">
             <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
           </h3>,
         );
-      } else if (level === 2) {
-        push(
-          <h4 className="md-h">
-            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
-          </h4>,
-        );
-      } else {
-        push(
-          <h5 className="md-h">
-            <InlineNodes nodes={parseInline(text)} onOpenImage={onOpenImage} />
-          </h5>,
-        );
       }
       i += 1;
+      continue;
+    }
+    // PRD 7.6/5 hr: a delimiter-only line (--- / ___ / ***) renders a rule.
+    // Checked before lists so spaced variants (`* * *`) are not eaten as bullets.
+    if (isHrLine(line)) {
+      push(<hr className="md-hr" />);
+      i += 1;
+      continue;
+    }
+    // PRD 7.6/5 blockquote: consecutive `>` lines merge into one quote.
+    if (/^\s{0,3}>\s?/.test(line)) {
+      const quoted: string[] = [];
+      while (i < lines.length && /^\s{0,3}>\s?/.test(lines[i])) {
+        quoted.push(lines[i].replace(/^\s{0,3}>\s?/, ""));
+        i += 1;
+      }
+      push(
+        <blockquote className="md-quote">
+          {quoted.map((part, index) => (
+            <span key={index}>
+              {index > 0 && <br />}
+              <InlineNodes nodes={parseInline(part)} onOpenImage={onOpenImage} />
+            </span>
+          ))}
+        </blockquote>,
+      );
+      continue;
+    }
+    // PRD 7.6/5 pipe table: header + delimiter (`| ---`) + rows.
+    if (isTableHeader(line, lines[i + 1])) {
+      const header = splitTableRow(line);
+      i += 2; // consume the header and its delimiter row
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim() !== "" && lines[i].includes("|")) {
+        rows.push(splitTableRow(lines[i]));
+        i += 1;
+      }
+      push(
+        <div className="md-table-wrap">
+          <table className="md-table">
+            <thead>
+              <tr>
+                {header.map((cell, index) => (
+                  <th key={index} scope="col">
+                    <InlineNodes nodes={parseInline(cell)} onOpenImage={onOpenImage} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex}>
+                      <InlineNodes nodes={parseInline(cell)} onOpenImage={onOpenImage} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
       continue;
     }
     if (/^\s*[-*\u2022]\s+.+/.test(line)) {
@@ -550,6 +627,9 @@ function parseBlocks(
       lines[i].trim() !== "" &&
       !/^```/.test(lines[i]) &&
       !/^#{1,3}\s/.test(lines[i]) &&
+      !/^\s{0,3}>\s?/.test(lines[i]) &&
+      !isHrLine(lines[i]) &&
+      !isTableHeader(lines[i], lines[i + 1]) &&
       !/^\s*[-*\u2022]\s+/.test(lines[i]) &&
       !/^\s*\d+[.)]\s+/.test(lines[i])
     ) {

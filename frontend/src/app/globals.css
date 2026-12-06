@@ -429,6 +429,10 @@ body {
   color: var(--color-ink, rgb(15 23 42));
   border: 1px solid var(--color-border-soft, rgb(226 232 240));
   overflow-wrap: anywhere;
+  /* PRD 7.6/5 assistant type: 16px/26px body confined to the assistant
+     bubble so the PRD 7.5 user bubble keeps its own scale. */
+  font-size: 1rem;
+  line-height: 1.625rem;
 }
 
 /* AC18 sticky composer dock: pins the status/composer/meta footer to the
@@ -591,6 +595,23 @@ body {
   font-weight: 600;
 }
 
+/* PRD 7.6/5 assistant headings: h2 20px/28px + h3 18px/26px with a 24px
+   top margin, scoped to the assistant bubble. */
+.message-assistant .md-h {
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+
+h2.md-h {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+h3.md-h {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
 .md-list {
   margin: 0 0 0.5rem;
   padding-left: 1.25rem;
@@ -604,11 +625,58 @@ ol.md-list {
 .md-link {
   color: var(--color-brand, rgb(2 132 199));
   text-decoration: underline;
+  text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
 
 .md-link:hover {
   color: rgb(12 74 110);
+}
+
+/* PRD 7.6/5 external arrow: CSS-only so copied answer/source text stays clean. */
+.md-link[target="_blank"]::after {
+  content: " ↗";
+  font-size: 0.875em;
+}
+
+/* PRD 7.6/5 quote/table/hr rendering inside the assistant bubble. */
+.md-quote {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-brand, rgb(2 132 199));
+  border-radius: 0 0.5rem 0.5rem 0;
+  background-color: var(--color-surface-hover, rgb(241 245 249));
+}
+
+.md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: inherit;
+}
+
+.md-table th,
+.md-table td {
+  border: 1px solid var(--color-border, rgb(203 213 225));
+  padding: 0.375rem 0.625rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-table th {
+  font-weight: 600;
+  background-color: var(--color-surface-hover, rgb(241 245 249));
+}
+
+.md-hr {
+  border: 0;
+  border-top: 1px solid var(--color-border-soft, rgb(226 232 240));
+  margin: 0.75rem 0;
 }
 
 .md-inline-code {
