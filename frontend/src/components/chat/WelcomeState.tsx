@@ -61,9 +61,11 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
             key={suggestion.title}
             type="button"
             className="welcome-pill suggestion-card"
+            data-message={suggestion.message}
             onClick={() => onPick(suggestion.message)}
           >
-            {suggestion.title}
+            <span className="suggestion-title">{suggestion.title}</span>
+            <span className="suggestion-arrow" aria-hidden="true">→</span>
           </button>
         ))}
       </div>

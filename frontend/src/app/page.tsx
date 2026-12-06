@@ -202,9 +202,11 @@ function QuickPills({ onPick }: { onPick: (message: string) => void }) {
           type="button"
           data-testid="suggestion-card"
           className="welcome-pill suggestion-card"
+          data-message={suggestion.message}
           onClick={() => onPick(suggestion.message)}
         >
-          {suggestion.title}
+          <span className="suggestion-title">{suggestion.title}</span>
+          <span className="suggestion-arrow" aria-hidden="true">→</span>
         </button>
       ))}
     </div>

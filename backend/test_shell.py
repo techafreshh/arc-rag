@@ -1128,6 +1128,50 @@ def test_ac19_reduced_motion():
         )
 
 
+def test_prd73_suggestion_chrome():
+    print("\n--- Test 30: PRD 7.3 suggestion-card chrome (15px semibold + arrow) ---")
+    import re
+
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
+    page = PAGE_TSX.read_text()
+    for label, body in (("globals.css", css), ("static twin <style>", style)):
+        _check(f"{label} card sets 15px title type", "0.9375rem" in body)
+        _check(f"{label} card sets semibold weight", "font-weight" in body and "600" in body)
+        _check(f"{label} card sets 16/20px padding", "1rem 1.25rem" in body)
+        _check(f"{label} card hovers sky", "#f0f9ff" in body)
+        _check(f"{label} card carries the brand-tinted border", "#bae6fd" in body)
+        _check(f"{label} arrow nudges 2px on hover", "translateX(2px)" in body)
+        _check(f"{label} arrow transition is in-flow flex", ".suggestion-arrow" in body and "flex-shrink: 0" in body)
+    for label, body in (("WelcomeState.tsx", welcome), ("page.tsx QuickPills", page)):
+        _check(f"{label} button carries data-message", "data-message={suggestion.message}" in body)
+        _check(f"{label} button renders a suggestion-title span", 'className="suggestion-title"' in body)
+        _check(f"{label} button renders a suggestion-arrow span", 'className="suggestion-arrow"' in body)
+        _check(f"{label} arrow is hidden from AT", 'aria-hidden="true"' in body)
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    _check(
+        "static markup buttons carry the two-span interior",
+        'class="suggestion-title"' in markup and 'class="suggestion-arrow"' in markup,
+    )
+    _check(
+        "static markup keeps six titled suggestion buttons",
+        all(title in markup for title in SUGGESTION_TITLES),
+    )
+    pill_start = text.find("function pillHtml")
+    pill_block = text[pill_start:pill_start + 600] if pill_start != -1 else ""
+    _check(
+        "pillHtml emits the two-span interior",
+        "suggestion-title" in pill_block and "suggestion-arrow" in pill_block,
+    )
+    _check(
+        "pillHtml emits the arrow glyph hidden from AT",
+        ("\u2192" in pill_block or "u2192" in pill_block) and "aria-hidden" in pill_block,
+    )
+
+
 def test_ac6_streaming():
     print("\n--- Test 16: AC6 streaming into message-assistant (indicator present then absent) ---")
     import re
@@ -2281,6 +2325,7 @@ def test():
     test_ac17_keyboard()
     test_ac16_no_results()
     test_skip_link()
+    test_prd73_suggestion_chrome()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

@@ -109,11 +109,15 @@
     margin: 0.75rem auto 0; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 0 1.5rem; min-width: 0;
   }
   .suggestion-card {
-    min-width: 0; max-width: 100%; overflow-wrap: anywhere;
-    border: 1px solid #cbd5e1; border-radius: var(--radius-md, 0.75rem); padding: 0.375rem 0.875rem;
-    font-size: 0.8125rem; line-height: 1.25rem; color: var(--color-ink, #0f172a); background: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-align: left;
+    border: 1px solid #bae6fd; border-radius: var(--radius-md, 0.75rem); padding: 1rem 1.25rem;
+    font-size: 0.9375rem; font-weight: 600; line-height: 1.25rem; color: var(--color-ink, #0f172a); background: #fff; cursor: pointer;
   }
-  .suggestion-card:hover { background: #f1f5f9; }
+  .suggestion-card:hover { background: #f0f9ff; }
+  .suggestion-card .suggestion-title { min-width: 0; }
+  .suggestion-card .suggestion-arrow { flex-shrink: 0; transition: transform 0.15s ease-in-out; }
+  .suggestion-card:hover .suggestion-arrow { transform: translateX(2px); }
   .message-list { position: relative; width: 100%; min-width: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: clip; }
   .message-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; width: 100%; padding-bottom: 0.5rem; }
   .jump-to-latest {
@@ -317,12 +321,12 @@
            buttons: black-box probes observe exactly one suggestion-card
            hook while still counting six clickable options. -->
       <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills">
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?">Buffer in ArcGIS Pro</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?">Geodatabase basics</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?">Export map to PDF</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?">Georeference in ArcMap</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?">Clip vs Intersect</button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?">ArcPy batch processing</button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?"><span class="suggestion-title">Buffer in ArcGIS Pro</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?"><span class="suggestion-title">Geodatabase basics</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?"><span class="suggestion-title">Export map to PDF</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?"><span class="suggestion-title">Georeference in ArcMap</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?"><span class="suggestion-title">Clip vs Intersect</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?"><span class="suggestion-title">ArcPy batch processing</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
       </div>
     </section>
     <div data-testid="message-list" class="message-list" id="message-list">
@@ -681,7 +685,7 @@
 
   function pillHtml(suggestion) {
     return '<button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" ' +
-      'data-message="' + escapeHtml(suggestion.message) + '">' + escapeHtml(suggestion.title) + '</button>';
+      'data-message="' + escapeHtml(suggestion.message) + '"><span class="suggestion-title">' + escapeHtml(suggestion.title) + '</span><span class="suggestion-arrow" aria-hidden="true">\u2192</span></button>';
   }
 
   function renderPills() {
