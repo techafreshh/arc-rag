@@ -100,8 +100,9 @@ This avoids the cost and complexity of pre-chunking 300K+ documentation pages wh
 ```
 arc-rag/
 ├── index.html                  # Static AC1 shell for `/` (offline twin of the Next.js page; cures directory-listing serving)
-├── docker-compose.yml          # Development compose (Qdrant + backend + frontend)
-├── docker-compose.prod.yml     # Production compose (with init containers + healthchecks)
+├── docker-compose.yml          # Development compose (Qdrant + init containers + backend)
+├── docker-compose.prod.yml     # Production compose (init containers + healthchecks; uses shared Qdrant)
+├── docker-compose.override.yml # Host overlay: joins the external web_gateway network
 ├── deploy/
 │   └── Caddyfile               # Reverse proxy config (HTTPS + rate limiting)
 ├── .env.example                # Environment variable template
@@ -172,7 +173,7 @@ cp .env.example backend/.env
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OPENROUTER_API_KEY` | OpenRouter API key for LLM access | *(required)* |
-| `OPENROUTER_MODEL` | LLM model identifier | `anthropic/claude-3.5-sonnet` |
+| `OPENROUTER_MODEL` | LLM model identifier | `deepseek/deepseek-v4.1-flash-1017` |
 | `EMBEDDING_MODEL` | Embedding model identifier | `openai/text-embedding-3-small` |
 | `EMBEDDING_API_KEY` | API key for embeddings (falls back to `OPENROUTER_API_KEY`) | — |
 | `QDRANT_URL` | Qdrant connection URL | `http://localhost:6333` |
@@ -197,6 +198,7 @@ cp .env.example backend/.env
 - Docker and Docker Compose v2+
 - An OpenRouter API key ([openrouter.ai](https://openrouter.ai))
 - (Production) A domain name pointed at your server
+- (Production) A shared Qdrant instance reachable as `qdrant:6333` on the external `web_gateway` Docker network
 
 ### Development (Local)
 
@@ -238,7 +240,7 @@ cp .env.example backend/.env
 
 ### Production
 
-The production setup uses `docker-compose.prod.yml` which includes init containers for index ingestion, health checks, memory limits, and a standalone Next.js build. An external Caddy container handles HTTPS.
+The production setup uses `docker-compose.prod.yml`, which includes init containers for index ingestion, health checks, memory limits, and a standalone Next.js build. The stack does **not** run its own Qdrant: it uses the shared instance on the `web_gateway` Docker network (the `docker-compose.override.yml` in this repo joins that network). An external Caddy container handles HTTPS.
 
 #### Step 1: Configure
 
@@ -250,17 +252,16 @@ cp .env.example backend/.env
 #### Step 2: Start the stack
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml -f docker-compose.override.yml up -d
 ```
 
 This starts:
-- **qdrant** — vector database internal-only on `arcrag-net` (no host-published ports; reachable as `qdrant:6333`/`qdrant:6334` from stack services) with persistent `qdrant_data` storage
-- **arcpro-init** — one-shot container that ingests the ArcGIS Pro index (skips if already loaded)
+- **arcpro-init** — one-shot container that ingests the ArcGIS Pro index (skips if already loaded in the shared Qdrant)
 - **arcmap-init** — one-shot container that ingests the ArcMap index (runs after arcpro-init)
 - **backend** — FastAPI server on port 8000 (1 GB memory limit)
 - **frontend** — Next.js standalone build on port 3000 (512 MB memory limit)
 
-No override file is needed: this single command brings up the full stack. All services communicate over the `arcrag-net` Docker network declared in `docker-compose.prod.yml`.
+The override is required on this host: it attaches the init containers, backend, and frontend to the external `web_gateway` network so they can reach the shared Qdrant at `qdrant:6333` and so Caddy can reach the frontend. All services also stay on the internal `arcrag-net` network declared in `docker-compose.prod.yml`.
 
 #### Step 3: Set up HTTPS reverse proxy
 
@@ -289,7 +290,7 @@ The included `deploy/Caddyfile` provides:
 
 ```bash
 # Check all services are healthy
-docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml -f docker-compose.override.yml ps
 
 # Test the backend health endpoint from inside the container
 # (prod backend publishes no host port, so check via exec)
@@ -351,7 +352,7 @@ Returns service health status.
 {
   "status": "ok",
   "qdrant": "connected",
-  "model": "anthropic/claude-3.5-sonnet"
+  "model": "deepseek/deepseek-v4.1-flash-1017"
 }
 ```
 
@@ -407,7 +408,7 @@ python scripts/load_qdrant.py --source arcmap --recreate
 Change `OPENROUTER_MODEL` in `backend/.env` and restart the backend:
 
 ```bash
-OPENROUTER_MODEL=google/gemini-2.5-flash
+OPENROUTER_MODEL=openai/gpt-4.1-mini
 ```
 
 No code changes needed — the model is read from the environment at startup.

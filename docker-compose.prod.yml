@@ -1,19 +1,7 @@
 services:
-  qdrant:
-    image: qdrant/qdrant:v1.12.1
-    expose:
-      - "6333"
-      - "6334"
-    volumes:
-      - qdrant_data:/qdrant/storage
-    environment:
-      - QDRANT__SERVICE__GRPC_PORT=6334
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:6333/health"]
-      interval: 5s
-      retries: 10
-    networks:
-      - arcrag-net
+  # Qdrant is not part of this stack. Both init containers and the backend
+  # use the shared Qdrant running as `qdrant:6333` on the external
+  # `web_gateway` network (join it via docker-compose.override.yml).
 
   arcpro-init:
     build:
@@ -27,9 +15,6 @@ services:
       - QDRANT_COLLECTION=arcgis_docs
     volumes:
       - arcrag_data:/app/data
-    depends_on:
-      qdrant:
-        condition: service_healthy
     networks:
       - arcrag-net
 
@@ -47,8 +32,6 @@ services:
     volumes:
       - arcrag_data:/app/data
     depends_on:
-      qdrant:
-        condition: service_healthy
       arcpro-init:
         condition: service_completed_successfully
     networks:
@@ -74,8 +57,6 @@ services:
       retries: 3
       start_period: 30s
     depends_on:
-      qdrant:
-        condition: service_healthy
       arcpro-init:
         condition: service_completed_successfully
       arcmap-init:
@@ -99,7 +80,6 @@ services:
       - arcrag-net
 
 volumes:
-  qdrant_data:
   arcrag_data:
 
 networks:

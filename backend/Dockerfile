@@ -4,16 +4,15 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir \
-    "pydantic-ai[ag-ui,openrouter]==1.104.0" \
-    fastapi \
-    uvicorn \
-    httpx \
-    beautifulsoup4 \
-    qdrant-client \
-    python-dotenv \
-    cachetools \
-    langfuse
+# Install dependencies from the lockfile so builds are fast and reproducible.
+# (Installing the unpinned dependency list with pip makes the resolver backtrack
+# for many minutes and can pull versions that conflict with pydantic-ai.)
+RUN pip install --no-cache-dir uv==0.12.13
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv export --frozen --no-dev --no-emit-project --format requirements-txt > /tmp/requirements.txt \
+    && uv pip install --system --no-cache -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt \
+    && pip uninstall -y uv
 
 COPY backend/src/ /app/src/
 COPY scripts/ /app/scripts/

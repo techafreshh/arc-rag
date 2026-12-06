@@ -1,0 +1,23 @@
+# Host-specific overlay: join the shared Caddy gateway network so the
+# frontend is reachable at the edge and the stack can use the shared
+# Qdrant container (`qdrant:6333`) that lives on web_gateway.
+services:
+  arcpro-init:
+    networks:
+      - web_gateway
+
+  arcmap-init:
+    networks:
+      - web_gateway
+
+  frontend:
+    networks:
+      - web_gateway
+
+  backend:
+    networks:
+      - web_gateway
+
+networks:
+  web_gateway:
+    external: true
