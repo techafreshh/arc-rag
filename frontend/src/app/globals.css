@@ -796,14 +796,6 @@ ol.md-list {
   }
 }
 
-@media (min-width: 64rem) {
-  .suggestion-grid,
-  .quick-pills.suggestion-grid,
-  .welcome-pills.suggestion-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html,
   .message-scroll {
