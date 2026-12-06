@@ -45,6 +45,38 @@ SUGGESTION_TITLES = [
     "ArcPy batch processing",
 ]
 
+
+def _suggestion_card_buttons(markup):
+    """Native <button> nodes carrying the suggestion-card hook.
+
+    Returns [(attrs, data_message, inner_text)] in document order for
+    every <button ...> element whose open tag owns
+    data-testid="suggestion-card". data_message is None when the open
+    tag carries no data-message attribute.
+    """
+    import re as _re
+
+    nodes = []
+    for _m in _re.finditer(r"<button\b([^>]*)>([\s\S]*?)</button>", markup):
+        _attrs, _inner = _m.group(1), _m.group(2)
+        if 'data-testid="suggestion-card"' in _attrs:
+            _msg = _re.search(r'data-message="([^"]*)"', _attrs)
+            nodes.append(
+                (_attrs, _msg.group(1) if _msg else None, _inner.strip())
+            )
+    return nodes
+
+
+def _jsx_hooked_buttons(source):
+    """Open-tag attribute strings of <button> templates carrying the hook."""
+    import re as _re
+
+    return [
+        _m.group(1)
+        for _m in _re.finditer(r"<button\b([^>]*)>", source)
+        if 'data-testid="suggestion-card"' in _m.group(1)
+    ]
+
 def test_testids():
     print("--- Test 1: data-testid hooks in the right components ---")
     expected = {
@@ -139,15 +171,29 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
-    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
+    hook_tags = _jsx_hooked_buttons(welcome)
     _check(
-        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome_testid_hits == 1,
-        f"found {welcome_testid_hits}",
+        'suggestion buttons (not the grid) carry the suggestion-card hook',
+        '<div data-testid="suggestion-card"' not in welcome
+        and len(hook_tags) == 1
+        and 'type="button"' in hook_tags[0]
+        and 'data-message={suggestion.message}' in hook_tags[0],
+        f"found {len(hook_tags)} hooked button template(s) in WelcomeState",
     )
+    import re as _re
+
+    _qp_match = _re.search(r"function QuickPills[\s\S]*?\n\}", page)
+    _qp_block = _qp_match.group(0) if _qp_match else ""
+    _qp_hooks = _jsx_hooked_buttons(_qp_block)
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
-        'data-testid="suggestion-card"' in page and "QuickPills" in page,
+        bool(_qp_match)
+        and len(_qp_hooks) == 1
+        and 'type="button"' in _qp_hooks[0]
+        and 'data-message={suggestion.message}' in _qp_hooks[0]
+        and '<div data-testid="suggestion-card"' not in _qp_block
+        and "DEFAULT_SUGGESTIONS.map" in _qp_block,
+        f"found {len(_qp_hooks)} hooked button template(s) in QuickPills",
     )
     _check(
         "suggestion list has six starter topics",
@@ -533,10 +579,26 @@ def test_static_root_shell():
             f'index.html markup renders data-testid="{testid}"',
             f'data-testid="{testid}"' in markup,
         )
+    _cards = _suggestion_card_buttons(markup)
+    _messages = [_m for _, _m, _ in _cards]
     _check(
-        "index.html markup carries exactly one suggestion-card node",
-        markup.count('data-testid="suggestion-card"') == 1,
-        f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        "index.html markup exposes six suggestion-card buttons with non-empty data-message",
+        len(_cards) == 6 and all(_messages),
+        f"found {len(_cards)} button(s): messages={_messages}",
+    )
+    _check(
+        "index.html suggestion-card buttons carry distinct messages",
+        len(set(_messages)) == 6,
+        f"messages={_messages}",
+    )
+    _check(
+        "index.html suggestion-card buttons keep the six starter titles in order",
+        [_t for _, _, _t in _cards] == SUGGESTION_TITLES,
+        f"titles={[_t for _, _, _t in _cards]}",
+    )
+    _check(
+        "index.html suggestion grid carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in markup,
     )
     _check(
         "index.html markup keeps six titled suggestion buttons",
@@ -593,10 +655,14 @@ def test_ac2_empty_state():
         welcome.count("message:") >= 6,
         f"found {welcome.count('message:')}",
     )
+    ac2_hooks = _jsx_hooked_buttons(welcome)
     _check(
-        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome.count('data-testid="suggestion-card"') == 1,
-        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
+        'WelcomeState buttons (not the grid) carry the suggestion-card hook',
+        '<div data-testid="suggestion-card"' not in welcome
+        and len(ac2_hooks) == 1
+        and 'type="button"' in ac2_hooks[0]
+        and 'data-message={suggestion.message}' in ac2_hooks[0],
+        f"found {len(ac2_hooks)} hooked button template(s) in WelcomeState",
     )
     _check(
         "AppHeader carries no <h1",
@@ -643,25 +709,41 @@ def test_ac2_empty_state():
                 "static h1 carries the hero copy",
                 "What do you want to learn?" in h1_node,
             )
+        _static_cards = _suggestion_card_buttons(markup)
+        _static_messages = [_m for _, _m, _ in _static_cards]
         _check(
-            "static markup keeps exactly one suggestion-card node",
-            markup.count('data-testid="suggestion-card"') == 1,
-            f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+            "static markup keeps exactly six suggestion-card buttons with non-empty data-message",
+            len(_static_cards) == 6 and all(_static_messages),
+            f"found {len(_static_cards)} button(s): messages={_static_messages}",
         )
         _check(
-            "static markup keeps six titled suggestion buttons",
-            all(title in markup for title in SUGGESTION_TITLES),
-            "missing: "
-            + ", ".join(
-                title for title in SUGGESTION_TITLES if title not in markup
-            ),
+            "static suggestion-card buttons carry distinct messages",
+            len(set(_static_messages)) == 6,
+            f"messages={_static_messages}",
         )
-        # The empty-state grid is the only suggestion-card node: follow-up
-        # pills render post-send with per-button hooks (see QuickPills).
         _check(
-            "static welcome grid owns the suggestion-card hook",
-            '<div data-testid="suggestion-card"' in markup,
+            "static suggestion-card buttons keep the six starter titles in order",
+            [_t for _, _, _t in _static_cards] == SUGGESTION_TITLES,
+            f"titles={[_t for _, _, _t in _static_cards]}",
         )
+        # Each empty-state suggestion button owns the suggestion-card hook:
+        # follow-up pills render post-send with the same per-button hooks.
+        _check(
+            "static welcome buttons own the suggestion-card hooks",
+            all('type="button"' in _attrs for _attrs, _, _ in _static_cards)
+            and '<div data-testid="suggestion-card"' not in markup,
+        )
+        _pill_match = re.search(r"function pillHtml[\s\S]*?\n  \}", text)
+        _pill = _pill_match.group(0) if _pill_match else ""
+        _check(
+            "twin pillHtml template generates the same suggestion-card button shape",
+            bool(_pill_match)
+            and "<button" in _pill
+            and 'data-testid="suggestion-card"' in _pill
+            and "suggestion.message" in _pill
+            and "suggestion.title" in _pill,
+        )
+        # Titles-in-order above already proves the six titled buttons.
 
 
 def test_ac4_suggestion_stop():
@@ -1232,12 +1314,19 @@ def test_ac6_streaming():
         "twin suggestion clicks target message buttons (grid carries no data-message)",
         "closest('button[data-message]')" in text,
     )
+    _twin_cards = _suggestion_card_buttons(
+        re.sub(r"<script[\s\S]*?</script>", "", text)
+    )
+    _twin_messages = [_m for _, _m, _ in _twin_cards]
     _check(
-        "twin keeps exactly one suggestion-card node in served markup",
-        re.sub(r"<script[\s\S]*?</script>", "", text).count(
-            'data-testid="suggestion-card"'
-        )
-        == 1,
+        "twin keeps exactly six suggestion-card buttons with non-empty data-message",
+        len(_twin_cards) == 6 and all(_twin_messages),
+        f"found {len(_twin_cards)} button(s): messages={_twin_messages}",
+    )
+    _check(
+        "twin suggestion-card buttons keep the six starter titles in order",
+        [_t for _, _, _t in _twin_cards] == SUGGESTION_TITLES,
+        f"titles={[_t for _, _, _t in _twin_cards]}",
     )
 
 
