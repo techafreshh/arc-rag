@@ -75,6 +75,41 @@ async function proveFigureLightbox(page: Page, errors: string[]) {
   await expect(closeButton).toHaveAttribute('aria-label', 'Close image');
   await expect(closeButton).toBeFocused();
 
+  // PRD 7.9 tokens: overlay wash, enlarged-image cap, and 1px borders.
+  const overlayBg = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="image-lightbox"]');
+    return el ? getComputedStyle(el).backgroundColor : null;
+  });
+  expect(overlayBg).toMatch(/15\s*,\s*23\s*,\s*42/);
+  const overlayAlpha = overlayBg ? Number(overlayBg.replace(/.*,(\s*[\d.]+)\s*\)\s*$/, '$1')) : NaN;
+  expect(overlayAlpha).toBeCloseTo(0.82, 2);
+
+  const lightboxMetrics = await page.evaluate(() => {
+    const img = document.querySelector('.md-lightbox-img') as HTMLElement | null;
+    const cs = img ? getComputedStyle(img) : null;
+    return img && cs
+      ? {
+          maxHeightPx: Number.parseFloat(cs.maxHeight),
+          viewportH: window.innerHeight,
+          borderWidth: cs.borderTopWidth,
+          borderStyle: cs.borderTopStyle,
+        }
+      : null;
+  });
+  expect(lightboxMetrics).not.toBeNull();
+  expect(lightboxMetrics!.viewportH).toBeGreaterThan(0);
+  expect(lightboxMetrics!.maxHeightPx).toBeCloseTo(lightboxMetrics!.viewportH * 0.9, 0);
+  expect(lightboxMetrics!.borderWidth).toBe('1px');
+  expect(lightboxMetrics!.borderStyle).toBe('solid');
+
+  const thumbBorder = await page.evaluate(() => {
+    const img = document.querySelector('.md-img') as HTMLElement | null;
+    const cs = img ? getComputedStyle(img) : null;
+    return cs ? { width: cs.borderTopWidth, style: cs.borderTopStyle } : null;
+  });
+  expect(thumbBorder?.width).toBe('1px');
+  expect(thumbBorder?.style).toBe('solid');
+
   // Esc closes and focus returns to the opener.
   await page.keyboard.press('Escape');
   await expect(lightbox).toHaveCount(0);
