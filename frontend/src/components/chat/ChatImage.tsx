@@ -112,7 +112,7 @@ export const ChatImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({
               type="button"
               data-testid="lightbox-close"
               className="md-lightbox-close"
-              aria-label="Close image viewer"
+              aria-label="Close image"
               onClick={closeAndRestore}
             >
               {"\u00D7"}
