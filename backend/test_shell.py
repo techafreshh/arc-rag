@@ -1990,6 +1990,132 @@ def test_ac16_no_results():
     )
 
 
+def test_skip_link():
+    print("\n--- Test 29: PRD 10 skip link to composer ---")
+    import re
+
+    skip_path = COMPONENTS_DIR / "SkipLink.tsx"
+    _check("chat/ contains SkipLink.tsx", skip_path.exists())
+    skip = skip_path.read_text() if skip_path.exists() else ""
+    _check(
+        'SkipLink renders className="skip-link"',
+        'className="skip-link"' in skip,
+    )
+    _check(
+        'SkipLink targets the composer input',
+        'href="#composer-input"' in skip,
+    )
+    _check(
+        "SkipLink carries the Skip to composer copy",
+        "Skip to composer" in skip,
+    )
+    _check(
+        'SkipLink carries data-testid="skip-link"',
+        'data-testid="skip-link"' in skip,
+    )
+    barrel = (COMPONENTS_DIR / "index.ts").read_text()
+    _check(
+        "barrel exports SkipLink",
+        "SkipLink" in barrel,
+    )
+    page = PAGE_TSX.read_text()
+    _check(
+        "page.tsx renders <SkipLink",
+        "<SkipLink" in page,
+    )
+    _check(
+        "page.tsx mounts SkipLink before AppHeader in the shell-root",
+        page.find("<SkipLink") != -1
+        and page.find("<AppHeader") != -1
+        and page.find("<SkipLink") < page.find("<AppHeader"),
+    )
+    boundary = (COMPONENTS_DIR / "ChatErrorBoundary.tsx").read_text()
+    _check(
+        "ChatErrorBoundary fallback renders <SkipLink",
+        "<SkipLink" in boundary,
+    )
+    _check(
+        "fallback mounts SkipLink before AppHeader in the shell-root",
+        boundary.find("<SkipLink") != -1
+        and boundary.find("<AppHeader") != -1
+        and boundary.find("<SkipLink") < boundary.find("<AppHeader"),
+    )
+    composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
+    _check(
+        'Composer form carries id="composer"',
+        'id="composer"' in composer,
+    )
+    _check(
+        'Composer input carries id="composer-input"',
+        'id="composer-input"' in composer,
+    )
+    css = GLOBALS_CSS.read_text()
+    _check(
+        "globals.css defines .skip-link",
+        ".skip-link" in css,
+    )
+    _check(
+        "globals.css reveals the skip link on focus",
+        ".skip-link:focus" in css,
+    )
+    _check(
+        "globals.css keeps the skip link in the focus-visible ring group",
+        ".skip-link:focus-visible" in css,
+    )
+    skip_block = css[css.find(".skip-link"):css.find(".skip-link") + 1200] if ".skip-link" in css else ""
+    skip_block_nocomments = re.sub(r"/\*[\s\S]*?\*/", "", skip_block)
+    _check(
+        "globals.css skip-link never uses display:none",
+        "display:none" not in skip_block_nocomments.replace(" ", "")
+        and "display: none" not in skip_block_nocomments,
+    )
+    _check(
+        "globals.css pins .skip-link to transition:none under reduced motion",
+        "prefers-reduced-motion" in css and ".skip-link" in css[css.find("prefers-reduced-motion"):],
+    )
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    _check(
+        'static twin markup renders the skip-link anchor',
+        'data-testid="skip-link"' in markup
+        and 'class="skip-link"' in markup
+        and 'href="#composer-input"' in markup
+        and "Skip to composer" in markup,
+    )
+    _check(
+        "static twin anchor sits before the app-header",
+        markup.find('data-testid="skip-link"') != -1
+        and markup.find('data-testid="app-header"') != -1
+        and markup.find('data-testid="skip-link"')
+        < markup.find('data-testid="app-header"'),
+    )
+    _check(
+        "static twin <style> defines .skip-link with a focus reveal",
+        ".skip-link" in style
+        and ".skip-link:focus" in style
+        and ".skip-link:focus-visible" in style,
+    )
+    twin_skip = style[style.find(".skip-link"):style.find(".skip-link") + 1200] if ".skip-link" in style else ""
+    twin_skip_nocomments = re.sub(r"/\*[\s\S]*?\*/", "", twin_skip)
+    _check(
+        "static twin skip-link never uses display:none",
+        "display:none" not in twin_skip_nocomments.replace(" ", "")
+        and "display: none" not in twin_skip_nocomments,
+    )
+    _check(
+        "static twin pins .skip-link to transition:none under reduced motion",
+        ".skip-link" in style[style.find("prefers-reduced-motion"):]
+        if "prefers-reduced-motion" in style
+        else False,
+    )
+    _check(
+        'static twin keeps form#composer and textarea#composer-input targets',
+        'id="composer"' in markup and 'id="composer-input"' in markup,
+    )
+
+
 def test_chat_module_home():
     print("\n--- Test 0: chat modules live under components/chat (PRD 12) ---")
     expected_modules = [
@@ -2098,6 +2224,7 @@ def test():
     test_ac11_figure_lightbox()
     test_ac17_keyboard()
     test_ac16_no_results()
+    test_skip_link()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

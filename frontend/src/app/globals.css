@@ -46,6 +46,30 @@ body {
   overflow-x: clip;
 }
 
+/* PRD 10 skip link (mirrored by the static twin in index.html):
+   visually hidden until focused, never hidden from the Tab order or
+   the interactive snapshot. */
+.skip-link {
+  position: absolute;
+  top: -3rem;
+  left: 1rem;
+  z-index: 40;
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--color-surface, rgb(255 255 255));
+  background-color: var(--color-brand, rgb(2 132 199));
+  text-decoration: none;
+  transition: top 0.15s ease-in-out;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 0.5rem;
+}
+
 .app-header {
   position: sticky;
   top: 0;
@@ -598,7 +622,8 @@ ol.md-list {
 .md-figure-button:focus-visible,
 .md-lightbox-close:focus-visible,
 .md-link:focus-visible,
-.jump-to-latest:focus-visible {
+.jump-to-latest:focus-visible,
+.skip-link:focus-visible {
   outline: 2px solid var(--color-focus, rgb(14 165 233));
   outline-offset: 2px;
 }
@@ -807,6 +832,7 @@ ol.md-list {
   .retry-button,
   .error-banner,
   .jump-to-latest,
+  .skip-link,
   .md-source-card,
   .message-scroll,
   .md-figure-button,

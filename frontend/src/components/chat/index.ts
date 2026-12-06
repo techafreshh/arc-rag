@@ -7,6 +7,7 @@ export { Composer } from "./Composer";
 export type { ComposerProps } from "./Composer";
 export { ChatStatus } from "./ChatStatus";
 export type { ChatStatusProps } from "./ChatStatus";
+export { SkipLink } from "./SkipLink";
 export { ChatSuggestions } from "./ChatSuggestions";
 export { ChatErrorBoundary } from "./ChatErrorBoundary";
 export { Markdown, extractSources } from "./Markdown";
