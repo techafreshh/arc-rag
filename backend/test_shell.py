@@ -1195,6 +1195,34 @@ def test_ac5_tool_activity():
         'testid="copy-answer"' in listing,
     )
     _check(
+        "MessageList initial phase is Researching documentation",
+        "Researching documentation" in listing,
+    )
+    _check(
+        "static twin initial phase is Researching documentation",
+        "Researching documentation" in text,
+    )
+    _check(
+        "globals.css hero sets 40/44 desktop scale",
+        ".welcome-state h1" in css
+        and "font-size: 2.5rem" in css
+        and "line-height: 2.75rem" in css,
+    )
+    _check(
+        "static twin hero sets 40/44 desktop scale",
+        ".welcome-state h1" in style
+        and "font-size: 2.5rem" in style
+        and "line-height: 2.75rem" in style,
+    )
+    _check(
+        "globals.css hero keeps 32/38 mobile override",
+        "font-size: 2rem" in css and "line-height: 2.375rem" in css,
+    )
+    _check(
+        "static twin hero keeps 32/38 mobile override",
+        "font-size: 2rem" in style and "line-height: 2.375rem" in style,
+    )
+    _check(
         "static twin logs nothing (zero-console-error contract kept)",
         "console." not in text,
     )
@@ -1522,12 +1550,12 @@ def test_acceptance_copy():
     _check(
         'tool-activity phases match the acceptance vocabulary',
         'data-testid="tool-activity"' in listing
-        and "Searching documentation" in listing
+        and "Researching documentation" in listing
         and "Reading the page" in listing,
     )
     _check(
         'static twin phases match the acceptance vocabulary',
-        "Searching documentation" in text and "Reading the page" in text,
+        "Researching documentation" in text and "Reading the page" in text,
     )
     _check(
         "busy status stays generic (phase copy lives only in tool-activity)",
@@ -1539,7 +1567,9 @@ def test_acceptance_copy():
     _check(
         "phase copy is not duplicated into the chat-status expression",
         all(
-            "Searching" not in line and "Reading the page" not in line
+            "Searching" not in line
+            and "Reading the page" not in line
+            and "Researching" not in line
             for line in status_assignments
         ),
         "phase strings leak into page.tsx status logic: "
