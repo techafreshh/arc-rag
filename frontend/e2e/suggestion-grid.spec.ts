@@ -31,6 +31,7 @@ async function checkSuggestionGrid(
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await expect(page.getByTestId('composer')).toBeVisible();
+  await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
   await expect(page.getByTestId('suggestion-card').first()).toBeVisible();
   expect(await countTracks(page)).toBe(expectedTracks);
 }
@@ -43,6 +44,7 @@ async function checkSuggestionGrid(
 async function checkSuggestionChrome(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
   await expect(page.getByTestId('suggestion-card').first()).toBeVisible();
   const buttons = page.locator('button[data-message]');
   await expect(buttons).toHaveCount(6);
