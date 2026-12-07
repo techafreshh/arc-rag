@@ -99,10 +99,11 @@ test.describe('AC6 streaming into message-assistant', () => {
     await page.goto('/');
     await expect(page.getByTestId('composer')).toBeVisible();
     await expect(page.getByTestId('composer-input')).toBeVisible();
-    // Exactly one suggestion-card node (the grid) holding six buttons.
-    await expect(page.getByTestId('suggestion-card')).toHaveCount(1);
+    // Six suggestion-card nodes (one per welcome card): each is a native
+    // button[data-message] whose click sends its own message.
+    await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
     await expect(
-      page.getByTestId('suggestion-card').getByRole('button'),
+      page.locator('button[data-testid="suggestion-card"]'),
     ).toHaveCount(6);
 
     await page.getByTestId('composer-input').fill(QUESTION);
