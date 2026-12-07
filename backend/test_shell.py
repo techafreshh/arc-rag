@@ -141,9 +141,19 @@ def test_interactive_testids():
     page = PAGE_TSX.read_text()
     welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
+        'welcome maps one per-button suggestion-card hook (renders six nodes)',
         welcome_testid_hits == 1,
         f"found {welcome_testid_hits}",
+    )
+    _check(
+        "welcome suggestion-card hook sits on the mapped button carrying data-message",
+        '<button' in welcome
+        and 'data-testid="suggestion-card"' in welcome
+        and 'data-message' in welcome,
+    )
+    _check(
+        "welcome grid container carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in welcome,
     )
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
@@ -534,9 +544,17 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries exactly one suggestion-card node",
-        markup.count('data-testid="suggestion-card"') == 1,
+        "index.html markup carries six per-button suggestion-card nodes",
+        markup.count('data-testid="suggestion-card"') == 6,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html suggestion-card nodes are buttons carrying data-message",
+        markup.count('<button type="button" data-testid="suggestion-card"') == 6,
+    )
+    _check(
+        "index.html welcome grid carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in markup,
     )
     _check(
         "index.html markup keeps six titled suggestion buttons",
@@ -594,9 +612,19 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
+        'WelcomeState maps one per-button suggestion-card hook (renders six nodes)',
         welcome.count('data-testid="suggestion-card"') == 1,
         f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        'WelcomeState suggestion-card hook sits on the mapped button',
+        '<button' in welcome
+        and 'data-testid="suggestion-card"' in welcome
+        and 'data-message' in welcome,
+    )
+    _check(
+        'WelcomeState grid container carries no suggestion-card hook',
+        '<div data-testid="suggestion-card"' not in welcome,
     )
     _check(
         "AppHeader carries no <h1",
@@ -644,9 +672,13 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps exactly one suggestion-card node",
-            markup.count('data-testid="suggestion-card"') == 1,
+            "static markup keeps six per-button suggestion-card nodes",
+            markup.count('data-testid="suggestion-card"') == 6,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        )
+        _check(
+            "static suggestion-card nodes are buttons carrying data-message",
+            markup.count('<button type="button" data-testid="suggestion-card"') == 6,
         )
         _check(
             "static markup keeps six titled suggestion buttons",
@@ -656,11 +688,11 @@ def test_ac2_empty_state():
                 title for title in SUGGESTION_TITLES if title not in markup
             ),
         )
-        # The empty-state grid is the only suggestion-card node: follow-up
-        # pills render post-send with per-button hooks (see QuickPills).
+        # The empty-state grid carries no suggestion-card hook: each of
+        # the six starter buttons owns one (see QuickPills).
         _check(
-            "static welcome grid owns the suggestion-card hook",
-            '<div data-testid="suggestion-card"' in markup,
+            "static welcome grid carries no suggestion-card hook",
+            '<div data-testid="suggestion-card"' not in markup,
         )
 
 
@@ -1511,11 +1543,11 @@ def test_ac6_streaming():
         "closest('button[data-message]')" in text,
     )
     _check(
-        "twin keeps exactly one suggestion-card node in served markup",
+        "twin keeps six per-button suggestion-card nodes in served markup",
         re.sub(r"<script[\s\S]*?</script>", "", text).count(
             'data-testid="suggestion-card"'
         )
-        == 1,
+        == 6,
     )
 
 
