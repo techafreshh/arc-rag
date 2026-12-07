@@ -11,10 +11,10 @@ Run on the dev PC (no Docker daemon required). Validates:
   7. backend and frontend have restart: unless-stopped
   8. inits have restart: "no"
   9. backend has a healthcheck block
- 10. frontend.ports is ["3000:3000"]
+ 10. frontend.expose is ["3000"] with NO ports: key (Caddy is the edge)
  11. backend does NOT have a ports: key
  12. frontend.build.args contains NEXT_PUBLIC_BACKEND_URL
- 13. arcrag-init-arcmap.depends_on includes arcrag-init with service_completed_successfully
+ 13. arcmap-init.depends_on includes arcpro-init with service_completed_successfully
  14. backend.depends_on includes both inits with service_completed_successfully; no qdrant
  15. frontend.depends_on.backend has condition: service_healthy
  16. No qdrant service and no qdrant_data volume
@@ -91,7 +91,7 @@ def test_prod_compose():
     _check("parses as YAML", True)
 
     svcs = d.get("services", {})
-    expected = {"arcrag-init", "arcrag-init-arcmap", "backend", "frontend"}
+    expected = {"arcpro-init", "arcmap-init", "backend", "frontend"}
     _check("exactly 4 expected services", set(svcs.keys()) == expected,
            f"got: {set(svcs.keys())}")
     _check("no qdrant service (external)", "qdrant" not in svcs)
@@ -102,8 +102,8 @@ def test_prod_compose():
 
     backend = svcs.get("backend", {})
     frontend = svcs.get("frontend", {})
-    arcrag_init = svcs.get("arcrag-init", {})
-    arcrag_init_arcmap = svcs.get("arcrag-init-arcmap", {})
+    arcpro_init = svcs.get("arcpro-init", {})
+    arcmap_init = svcs.get("arcmap-init", {})
 
     _check("backend.mem_limit == 1g", backend.get("mem_limit") == "1g",
            f"got: {backend.get('mem_limit')!r}")
@@ -113,15 +113,16 @@ def test_prod_compose():
            f"got: {backend.get('restart')!r}")
     _check("frontend.restart == unless-stopped", frontend.get("restart") == "unless-stopped",
            f"got: {frontend.get('restart')!r}")
-    _check("arcrag-init.restart == 'no'", arcrag_init.get("restart") == "no",
-           f"got: {arcrag_init.get('restart')!r}")
-    _check("arcrag-init-arcmap.restart == 'no'", arcrag_init_arcmap.get("restart") == "no",
-           f"got: {arcrag_init_arcmap.get('restart')!r}")
+    _check("arcpro-init.restart == 'no'", arcpro_init.get("restart") == "no",
+           f"got: {arcpro_init.get('restart')!r}")
+    _check("arcmap-init.restart == 'no'", arcmap_init.get("restart") == "no",
+           f"got: {arcmap_init.get('restart')!r}")
 
     _check("backend has healthcheck", "healthcheck" in backend)
 
-    _check("frontend.ports == ['3000:3000']", frontend.get("ports") == ["3000:3000"],
-           f"got: {frontend.get('ports')!r}")
+    _check("frontend.expose == ['3000']", frontend.get("expose") == ["3000"],
+           f"got: {frontend.get('expose')!r}")
+    _check("frontend has NO ports: key (Caddy is the edge)", "ports" not in frontend)
     _check("backend has NO ports: key (internal-only)", "ports" not in backend)
 
     fe_args = frontend.get("build", {}).get("args", {})
@@ -131,25 +132,25 @@ def test_prod_compose():
         has_burl = any("NEXT_PUBLIC_BACKEND_URL" in str(a) for a in (fe_args or []))
     _check("frontend.build.args has NEXT_PUBLIC_BACKEND_URL", has_burl)
 
-    init_deps = arcrag_init_arcmap.get("depends_on", {}) or {}
+    init_deps = arcmap_init.get("depends_on", {}) or {}
     _check(
-        "arcrag-init-arcmap.depends_on includes arcrag-init with service_completed_successfully",
+        "arcmap-init.depends_on includes arcpro-init with service_completed_successfully",
         isinstance(init_deps, dict)
-        and init_deps.get("arcrag-init", {}).get("condition") == "service_completed_successfully",
+        and init_deps.get("arcpro-init", {}).get("condition") == "service_completed_successfully",
         f"got: {init_deps!r}",
     )
 
     be_deps = backend.get("depends_on", {}) or {}
     _check(
-        "backend.depends_on includes arcrag-init with service_completed_successfully",
+        "backend.depends_on includes arcpro-init with service_completed_successfully",
         isinstance(be_deps, dict)
-        and be_deps.get("arcrag-init", {}).get("condition") == "service_completed_successfully",
+        and be_deps.get("arcpro-init", {}).get("condition") == "service_completed_successfully",
         f"got: {be_deps!r}",
     )
     _check(
-        "backend.depends_on includes arcrag-init-arcmap with service_completed_successfully",
+        "backend.depends_on includes arcmap-init with service_completed_successfully",
         isinstance(be_deps, dict)
-        and be_deps.get("arcrag-init-arcmap", {}).get("condition") == "service_completed_successfully",
+        and be_deps.get("arcmap-init", {}).get("condition") == "service_completed_successfully",
         f"got: {be_deps!r}",
     )
     _check(
