@@ -371,18 +371,16 @@
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
-      <!-- Single suggestion-card node (the grid) holds the six starter
-           buttons: black-box probes observe exactly one suggestion-card
-           hook while still counting six clickable options. Gap/padding
-           clicks on the grid send the first suggestion via the grid
-           fallback branch; button clicks send via button[data-message]. -->
-      <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills" data-message="How do I create a buffer in ArcGIS Pro?">
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?"><span class="suggestion-title">Buffer in ArcGIS Pro</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?"><span class="suggestion-title">Geodatabase basics</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?"><span class="suggestion-title">Export map to PDF</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?"><span class="suggestion-title">Georeference in ArcMap</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?"><span class="suggestion-title">Clip vs Intersect</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?"><span class="suggestion-title">ArcPy batch processing</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+      <!-- Each starter card is itself the contracted suggestion-card
+           node: six native buttons, each sending its own message.
+           Matches pillHtml output exactly. -->
+      <div class="welcome-pills suggestion-grid" id="welcome-pills">
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?"><span class="suggestion-title">Buffer in ArcGIS Pro</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?"><span class="suggestion-title">Geodatabase basics</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?"><span class="suggestion-title">Export map to PDF</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?"><span class="suggestion-title">Georeference in ArcMap</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?"><span class="suggestion-title">Clip vs Intersect</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?"><span class="suggestion-title">ArcPy batch processing</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
       </div>
     </section>
     <div data-testid="message-list" class="message-list" id="message-list">
@@ -1008,8 +1006,6 @@
     if (retry) { handleRetry(); return; }
     var pill = event.target.closest('button[data-message]');
     if (pill) { handleSend(pill.getAttribute('data-message') || ''); return; }
-    var grid = event.target.closest('[data-testid="suggestion-card"]');
-    if (grid) { handleSend(grid.getAttribute('data-message') || SUGGESTIONS[0].message); return; }
     var figureButton = event.target.closest('.md-figure-button');
     if (figureButton) {
       lastFigureTrigger = figureButton;

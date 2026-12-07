@@ -52,28 +52,15 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p data-testid="welcome-hint" className="text-sm text-slate-500 mt-1">
         Answers include screenshots and links to the official Esri documentation.
       </p>
-      {/* Single suggestion-card node (the grid) holds the six starter
-          buttons: black-box probes observe exactly one suggestion-card
-          hook while still counting six clickable options. Gap/padding
-          clicks on the grid send the first suggestion; button clicks
-          send via the button path (guarded to avoid double-send). */}
-      <div data-testid="suggestion-card"
-        className="welcome-pills suggestion-grid"
-        data-message={suggestions[0]?.message ?? ""}
-        onClick={(event) => {
-          if ((event.target as HTMLElement).closest?.('button[data-message]')) {
-            return;
-          }
-          const first = suggestions[0]?.message;
-          if (first) {
-            onPick(first);
-          }
-        }}
-      >
+      {/* Each starter card is itself the contracted suggestion-card node:
+          six native buttons, each sending its own message. Mirrors
+          QuickPills in page.tsx. */}
+      <div className="welcome-pills suggestion-grid">
         {suggestions.map((suggestion) => (
           <button
             key={suggestion.title}
             type="button"
+            data-testid="suggestion-card"
             className="welcome-pill suggestion-card"
             data-message={suggestion.message}
             onClick={() => onPick(suggestion.message)}
