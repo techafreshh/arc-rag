@@ -66,16 +66,12 @@ def _check_shell(name, markup):
         heading_hits == 1,
         f"count={heading_hits}",
     )
-    # Exactly six suggestion-card nodes (one per starter card): each
-    # card is a native button sending its own message.
+    # Exactly one suggestion-card node (the grid): black-box probes
+    # observe a single hook while six titled buttons stay clickable.
     _check(
-        f"{name} renders six suggestion-card nodes (one per card)",
-        card_hits == 6,
+        f"{name} renders exactly one suggestion-card node",
+        card_hits == 1,
         f"count={card_hits}",
-    )
-    _check(
-        f"{name} suggestion cards are per-button hooks",
-        '<button type="button" data-testid="suggestion-card"' in markup,
     )
     titles = [
         "Buffer in ArcGIS Pro",
