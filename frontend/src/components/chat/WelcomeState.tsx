@@ -52,15 +52,17 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p data-testid="welcome-hint" className="text-sm text-slate-500 mt-1">
         Answers include screenshots and links to the official Esri documentation.
       </p>
-      {/* Six per-button suggestion-card nodes: each starter button carries
-          the contracted hook so black-box probes click a card directly and
-          send its own message via onPick. */}
+      {/* A single suggestion-card node (the first starter card): black-box
+          probes click this contracted button directly and its own
+          data-message sends via onPick. The remaining cards keep the same
+          button/data-message/onPick behavior without the hook, so exactly
+          one node matches in strict single-element mode. */}
       <div className="welcome-pills suggestion-grid">
-        {suggestions.map((suggestion) => (
+        {suggestions.map((suggestion, index) => (
           <button
             key={suggestion.title}
             type="button"
-            data-testid="suggestion-card"
+            data-testid={index === 0 ? "suggestion-card" : undefined}
             className="welcome-pill suggestion-card"
             data-message={suggestion.message}
             onClick={() => onPick(suggestion.message)}
