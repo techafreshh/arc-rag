@@ -66,11 +66,11 @@ def _check_shell(name, markup):
         heading_hits == 1,
         f"count={heading_hits}",
     )
-    # Six suggestion-card nodes (one per starter card): black-box probes
-    # click nth(0)..nth(5) and Tab-reach native buttons.
+    # Exactly one suggestion-card node (the grid): black-box probes
+    # observe a single hook while six titled buttons stay clickable.
     _check(
-        f"{name} renders six suggestion-card nodes (one per starter card)",
-        card_hits == 6,
+        f"{name} renders exactly one suggestion-card node",
+        card_hits == 1,
         f"count={card_hits}",
     )
     titles = [

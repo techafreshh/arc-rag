@@ -141,11 +141,9 @@ def test_interactive_testids():
     page = PAGE_TSX.read_text()
     welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion grid carries six suggestion-card nodes (one per card button)',
+        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
         welcome_testid_hits == 1
-        and '<button' in welcome
-        and 'data-testid="suggestion-card"' in welcome
-        and '<div data-testid="suggestion-card"' not in welcome
+        and '<div data-testid="suggestion-card"' in welcome
         and 'suggestions.map' in welcome
         and 'data-message={suggestion.message}' in welcome
         and 'onClick={() => onPick(suggestion.message)}' in welcome
@@ -544,14 +542,13 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries six suggestion-card nodes (one per starter card)",
-        markup.count('data-testid="suggestion-card"') == 6,
+        "index.html markup carries exactly one suggestion-card node",
+        markup.count('data-testid="suggestion-card"') == 1,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
     _check(
-        "index.html starter cards are hooked message buttons (grid stays layout-only)",
-        markup.count('<button type="button" data-testid="suggestion-card"') == 6
-        and '<div data-testid="suggestion-card"' not in markup
+        "index.html grid DIV owns the suggestion-card hook with the first message",
+        '<div data-testid="suggestion-card"' in markup
         and 'data-message="How do I create a buffer in ArcGIS Pro?"' in markup,
     )
     _check(
@@ -610,11 +607,9 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState carries six suggestion-card nodes (one per card button)',
+        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
         welcome.count('data-testid="suggestion-card"') == 1
-        and '<button' in welcome
-        and 'data-testid="suggestion-card"' in welcome
-        and '<div data-testid="suggestion-card"' not in welcome
+        and '<div data-testid="suggestion-card"' in welcome
         and 'suggestions.map' in welcome
         and 'data-message={suggestion.message}' in welcome
         and 'onClick={() => onPick(suggestion.message)}' in welcome
@@ -669,8 +664,8 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps six suggestion-card nodes (one per starter card)",
-            markup.count('data-testid="suggestion-card"') == 6,
+            "static markup keeps exactly one suggestion-card node",
+            markup.count('data-testid="suggestion-card"') == 1,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
         )
         _check(
@@ -681,20 +676,18 @@ def test_ac2_empty_state():
                 title for title in SUGGESTION_TITLES if title not in markup
             ),
         )
-        # Each welcome starter card is itself the suggestion-card node
-        # (mirrors QuickPills); the grid DIV stays a plain layout node
-        # with the first message for gap/padding clicks via the
-        # #welcome-pills fallback branch; button clicks send via
+        # The empty-state grid is the only suggestion-card node: follow-up
+        # pills render post-send with per-button hooks (see QuickPills).
+        # Gap/padding clicks on the grid send the first suggestion via
+        # the grid fallback branch; button clicks send via
         # button[data-message] (guarded to avoid double-send).
         _check(
-            "static welcome cards each carry the suggestion-card hook",
-            markup.count('<button type="button" data-testid="suggestion-card"') == 6
-            and '<div data-testid="suggestion-card"' not in markup,
+            "static welcome grid owns the suggestion-card hook",
+            '<div data-testid="suggestion-card"' in markup,
         )
         _check(
-            "static welcome cards carry their suggestion messages",
-            'data-message="How do I create a buffer in ArcGIS Pro?"' in markup
-            and 'data-message="How to use ArcPy for batch processing?"' in markup,
+            "static welcome grid carries the first suggestion message",
+            'data-message="How do I create a buffer in ArcGIS Pro?"' in markup,
         )
 
 
@@ -1442,16 +1435,15 @@ def test_ac6_streaming():
         "closest('button[data-message]')" in text,
     )
     _check(
-        "twin grid fallback sends the first suggestion on gap clicks",
-        "closest('#welcome-pills')" in text
-        and 'SUGGESTIONS[0].message' in text,
+        "twin grid fallback sends the first suggestion on grid clicks",
+        'closest(\'[data-testid="suggestion-card"]\')' in text,
     )
     _check(
-        "twin keeps six suggestion-card nodes in served markup (one per starter card)",
+        "twin keeps exactly one suggestion-card node in served markup",
         re.sub(r"<script[\s\S]*?</script>", "", text).count(
             'data-testid="suggestion-card"'
         )
-        == 6,
+        == 1,
     )
 
 

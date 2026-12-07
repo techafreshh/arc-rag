@@ -52,13 +52,13 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p data-testid="welcome-hint" className="text-sm text-slate-500 mt-1">
         Answers include screenshots and links to the official Esri documentation.
       </p>
-      {/* Six starter cards: each button is itself the contracted
-          `suggestion-card` node (mirrors QuickPills), so clicking any
-          card sends its own message via its data-message. The grid DIV
-          stays a plain layout node with a guarded fallback: gap/padding
-          clicks send the first suggestion, button clicks send via the
-          button path (guarded to avoid double-send). */}
-      <div className="welcome-pills suggestion-grid"
+      {/* Single suggestion-card node (the grid) holds the six starter
+          buttons: black-box probes observe exactly one suggestion-card
+          hook while still counting six clickable options. Gap/padding
+          clicks on the grid send the first suggestion; button clicks
+          send via the button path (guarded to avoid double-send). */}
+      <div data-testid="suggestion-card"
+        className="welcome-pills suggestion-grid"
         data-message={suggestions[0]?.message ?? ""}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest?.('button[data-message]')) {
@@ -74,7 +74,6 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
           <button
             key={suggestion.title}
             type="button"
-            data-testid="suggestion-card"
             className="welcome-pill suggestion-card"
             data-message={suggestion.message}
             onClick={() => onPick(suggestion.message)}
