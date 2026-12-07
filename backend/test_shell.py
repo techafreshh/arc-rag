@@ -928,6 +928,36 @@ def test_prd712_composer_chrome():
     )
 
 
+def test_prd5_composer_tokens():
+    print("\n--- Test 32: PRD 5 tokens + 7.12 composer chrome (brand, radius-xl, shadow-card, header wash) ---")
+
+    css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    for label, body in (("globals.css", css), ("static twin <style>", style)):
+        _check(f"{label} retokens brand to #0079c1", "--color-brand: #0079c1" in body)
+        _check(
+            f"{label} drops the stale sky-600 brand",
+            "#0284c7" not in body and "2 132 199" not in body,
+        )
+        _check(f"{label} defines radius-xl", "--radius-xl" in body and "1.5rem" in body)
+        _check(f"{label} defines shadow-card", "--shadow-card" in body)
+        _check(
+            f"{label} composer uses the radius-xl token",
+            ".composer" in body and "var(--radius-xl, 1.5rem)" in body,
+        )
+        _check(
+            f"{label} composer carries the card shadow",
+            ".composer" in body and "var(--shadow-card," in body and "box-shadow" in body,
+        )
+        _check(
+            f"{label} composer-send rests on the brand fill",
+            ".composer-send" in body and ("rgb(0 121 193)" in body or "#0079c1" in body),
+        )
+        _check(f"{label} header wash is 0.85", "248, 250, 252, 0.85" in body)
+
+
 def test_ac13_stop_cancel():
     print("\n--- Test 24: AC13 stop-button visible while streaming and cancels ---")
     import re
@@ -2575,6 +2605,7 @@ def test():
     test_skip_link()
     test_prd73_suggestion_chrome()
     test_prd712_composer_chrome()
+    test_prd5_composer_tokens()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")
