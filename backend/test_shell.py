@@ -13,6 +13,7 @@ Validates:
      and returns a caught 503 when the backend is unreachable
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -139,15 +140,20 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
-    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome_testid_hits == 1,
-        f"found {welcome_testid_hits}",
+        "welcome maps the suggestion-card hook onto each button",
+        '<div data-testid="suggestion-card"' not in welcome
+        and re.search(
+            r'<button[\s\S]*?data-testid="suggestion-card"[\s\S]*?data-message',
+            welcome,
+        )
+        is not None,
     )
     _check(
-        "follow-up pills keep six suggestion-card nodes after welcome hides",
-        'data-testid="suggestion-card"' in page and "QuickPills" in page,
+        "follow-up pills keep the suggestion-card hook on each button",
+        "QuickPills" in page
+        and '<div data-testid="suggestion-card"' not in page
+        and 'data-testid="suggestion-card"' in page,
     )
     _check(
         "suggestion list has six starter topics",
@@ -533,10 +539,13 @@ def test_static_root_shell():
             f'index.html markup renders data-testid="{testid}"',
             f'data-testid="{testid}"' in markup,
         )
+    static_card_buttons = len(
+        re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)
+    )
     _check(
-        "index.html markup carries exactly one suggestion-card node",
-        markup.count('data-testid="suggestion-card"') == 1,
-        f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        "index.html markup carries six suggestion-card button hooks",
+        static_card_buttons == 6,
+        f"found {static_card_buttons}",
     )
     _check(
         "index.html markup keeps six titled suggestion buttons",
@@ -594,9 +603,13 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome.count('data-testid="suggestion-card"') == 1,
-        f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
+        "WelcomeState maps the suggestion-card hook onto each button",
+        '<div data-testid="suggestion-card"' not in welcome
+        and re.search(
+            r'<button[\s\S]*?data-testid="suggestion-card"[\s\S]*?data-message',
+            welcome,
+        )
+        is not None,
     )
     _check(
         "AppHeader carries no <h1",
@@ -643,10 +656,23 @@ def test_ac2_empty_state():
                 "static h1 carries the hero copy",
                 "What do you want to learn?" in h1_node,
             )
+        static_card_buttons = len(
+            re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)
+        )
         _check(
-            "static markup keeps exactly one suggestion-card node",
-            markup.count('data-testid="suggestion-card"') == 1,
-            f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+            "static markup keeps six suggestion-card button hooks",
+            static_card_buttons == 6,
+            f"found {static_card_buttons}",
+        )
+        _check(
+            "static suggestion-card buttons carry data-message",
+            len(
+                re.findall(
+                    r'<button[^>]*data-testid="suggestion-card"[^>]*data-message',
+                    markup,
+                )
+            )
+            == 6,
         )
         _check(
             "static markup keeps six titled suggestion buttons",
@@ -656,11 +682,9 @@ def test_ac2_empty_state():
                 title for title in SUGGESTION_TITLES if title not in markup
             ),
         )
-        # The empty-state grid is the only suggestion-card node: follow-up
-        # pills render post-send with per-button hooks (see QuickPills).
         _check(
-            "static welcome grid owns the suggestion-card hook",
-            '<div data-testid="suggestion-card"' in markup,
+            "static welcome grid does not own the suggestion-card hook",
+            '<div data-testid="suggestion-card"' not in markup,
         )
 
 
@@ -1511,11 +1535,14 @@ def test_ac6_streaming():
         "closest('button[data-message]')" in text,
     )
     _check(
-        "twin keeps exactly one suggestion-card node in served markup",
-        re.sub(r"<script[\s\S]*?</script>", "", text).count(
-            'data-testid="suggestion-card"'
+        "twin keeps six suggestion-card button hooks in served markup",
+        len(
+            re.findall(
+                r'<button[^>]*data-testid="suggestion-card"',
+                re.sub(r"<script[\s\S]*?</script>", "", text),
+            )
         )
-        == 1,
+        == 6,
     )
 
 
@@ -2267,11 +2294,11 @@ def test_ac17_keyboard():
         "<a" in link and 'target="_blank"' in link,
     )
     _check(
-        "WelcomeState suggestions are native buttons",
-        "<button" in welcome and "suggestion-card" in welcome,
+        "WelcomeState suggestions are native suggestion-card buttons",
+        "<button" in welcome and 'data-testid="suggestion-card"' in welcome,
     )
     _check(
-        "QuickPills follow-ups are native buttons",
+        "QuickPills follow-ups are native suggestion-card buttons",
         "<button" in page and 'data-testid="suggestion-card"' in page,
     )
     _check(
