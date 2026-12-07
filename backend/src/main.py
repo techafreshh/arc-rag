@@ -16,7 +16,7 @@ from src.agent import agent
 load_dotenv()
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "deepseek/deepseek-v4.1-flash-1017")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-3.5-sonnet")
 FRONTEND_ORIGINS = [
     o.strip()
     for o in os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").split(",")
