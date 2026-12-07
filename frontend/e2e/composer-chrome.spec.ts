@@ -62,17 +62,30 @@ test.describe('PRD 7.12 composer chrome', () => {
     await expect(input).toBeVisible();
     await expect(send).toBeVisible();
 
-    // Card chrome lives on the form itself.
+    // Card chrome lives on the form itself (PRD 5 tokens + 7.12 chrome:
+    // 24px radius-xl card with a card shadow, #0079c1 send, 0.85 wash).
     const card = await computedStyle(page, 'composer', [
       'background-color',
       'border-top-width',
       'border-top-style',
       'border-radius',
+      'box-shadow',
     ]);
     expect(card['background-color']).toBe('rgb(255, 255, 255)');
     expect(card['border-top-width']).toBe('1px');
     expect(card['border-top-style']).toBe('solid');
-    expect(card['border-radius']).toContain('12px');
+    expect(card['border-radius']).toContain('24px');
+    expect(card['box-shadow']).not.toBe('none');
+
+    // Brand token + header wash (PRD 5 tokens).
+    const sendFillStatic = await computedStyle(page, 'send-button', [
+      'background-color',
+    ]);
+    expect(sendFillStatic['background-color']).toBe('rgb(0, 121, 193)');
+    const headerStatic = await computedStyle(page, 'app-header', [
+      'background-color',
+    ]);
+    expect(headerStatic['background-color']).toContain('0.85');
 
     // Send is a 40x40 circular icon button keeping the Send name.
     const sendBox = await send.boundingBox();
@@ -159,17 +172,30 @@ test.describe('PRD 7.12 composer chrome', () => {
     await expect(input).toBeVisible();
     await expect(send).toBeVisible();
 
-    // Card chrome lives on the form itself.
+    // Card chrome lives on the form itself (PRD 5 tokens + 7.12 chrome:
+    // 24px radius-xl card with a card shadow, #0079c1 send, 0.85 wash).
     const card = await computedStyle(page, 'composer', [
       'background-color',
       'border-top-width',
       'border-top-style',
       'border-radius',
+      'box-shadow',
     ]);
     expect(card['background-color']).toBe('rgb(255, 255, 255)');
     expect(card['border-top-width']).toBe('1px');
     expect(card['border-top-style']).toBe('solid');
-    expect(card['border-radius']).toContain('12px');
+    expect(card['border-radius']).toContain('24px');
+    expect(card['box-shadow']).not.toBe('none');
+
+    // Brand token + header wash (PRD 5 tokens).
+    const sendFillLive = await computedStyle(page, 'send-button', [
+      'background-color',
+    ]);
+    expect(sendFillLive['background-color']).toBe('rgb(0, 121, 193)');
+    const headerLive = await computedStyle(page, 'app-header', [
+      'background-color',
+    ]);
+    expect(headerLive['background-color']).toContain('0.85');
 
     // Send is a 40x40 circular icon button keeping the Send name.
     const sendBox = await send.boundingBox();
