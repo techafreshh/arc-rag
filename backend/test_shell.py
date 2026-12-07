@@ -135,19 +135,34 @@ def test_route_lazy_init():
 
 def test_interactive_testids():
     print("\n--- Test 5: interactive hooks (suggestion cards, input, status) ---")
+    import re as _re
+
     welcome = (COMPONENTS_DIR / "WelcomeState.tsx").read_text()
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
     welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'suggestion grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome_testid_hits == 1,
+        'WelcomeState maps one per-button suggestion-card hook (six buttons at runtime)',
+        welcome_testid_hits == 1 and '.map' in welcome,
         f"found {welcome_testid_hits}",
     )
     _check(
-        "welcome renders clickable suggestion buttons carrying data-message",
-        "<button" in welcome and "data-message" in welcome,
+        "WelcomeState hook sits on a button carrying data-message (not the grid div)",
+        bool(
+            _re.search(r'<button[^>]*data-testid="suggestion-card"', welcome)
+        )
+        and 'data-message={suggestion.message}' in welcome,
+    )
+    _check(
+        "WelcomeState grid div carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in welcome,
+    )
+    _check(
+        "welcome renders six clickable suggestion buttons carrying data-message",
+        len(_re.findall(r'<button[^>]*data-message', welcome)) >= 1
+        and welcome.count('message:') >= 6,
+        f"button-template={len(_re.findall(r'<button[^>]*data-message', welcome))}",
     )
     _check(
         "follow-up pills keep six suggestion-card nodes after welcome hides",
@@ -186,7 +201,7 @@ def test_interactive_testids():
         'message-list container carries no role="log" (PRD 7.4 scope)',
         container_at != -1 and 'role="log"' not in container_segment,
     )
-    import re as _re
+    import re as _re  # noqa: F811 (kept local to this block)
 
     _index_text = (REPO_ROOT / "index.html").read_text()
     _markup = _re.sub(r"<script[\s\S]*?</script>", "", _index_text)
@@ -538,9 +553,18 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries exactly one suggestion-card node",
-        markup.count('data-testid="suggestion-card"') == 1,
+        "index.html markup carries six per-button suggestion-card nodes",
+        markup.count('data-testid="suggestion-card"') == 6,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+    )
+    _check(
+        "index.html suggestion-card hooks are buttons carrying data-message",
+        len(re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)) == 6,
+        f"found {len(re.findall(r'<button[^>]*data-testid', markup))}",
+    )
+    _check(
+        "index.html grid div carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in markup,
     )
     _check(
         "index.html markup renders six clickable suggestion buttons carrying data-message",
@@ -603,13 +627,24 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState grid carries exactly one suggestion-card hook (six buttons inside)',
-        welcome.count('data-testid="suggestion-card"') == 1,
+        'WelcomeState maps one per-button suggestion-card hook (six buttons at runtime)',
+        welcome.count('data-testid="suggestion-card"') == 1 and '.map' in welcome,
         f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
     _check(
+        "WelcomeState hook sits on a button carrying data-message (not the grid div)",
+        bool(re.search(r'<button[^>]*data-testid="suggestion-card"', welcome))
+        and 'data-message={suggestion.message}' in welcome,
+    )
+    _check(
+        "WelcomeState grid div carries no suggestion-card hook",
+        '<div data-testid="suggestion-card"' not in welcome,
+    )
+    _check(
         "WelcomeState renders clickable suggestion buttons carrying data-message",
-        "<button" in welcome and "data-message" in welcome,
+        len(re.findall(r'<button[^>]*data-message', welcome)) >= 1
+        and welcome.count("message:") >= 6,
+        f"button-template={len(re.findall(r'<button[^>]*data-message', welcome))}",
     )
     _check(
         "AppHeader carries no <h1",
@@ -657,9 +692,14 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps exactly one suggestion-card node",
-            markup.count('data-testid="suggestion-card"') == 1,
+            "static markup keeps six per-button suggestion-card nodes",
+            markup.count('data-testid="suggestion-card"') == 6,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
+        )
+        _check(
+            "static suggestion-card hooks are buttons carrying data-message",
+            len(re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)) == 6,
+            f"found {len(re.findall(r'<button[^>]*data-testid', markup))}",
         )
         _check(
             "static markup renders six clickable suggestion buttons carrying data-message",
@@ -674,11 +714,11 @@ def test_ac2_empty_state():
                 title for title in SUGGESTION_TITLES if title not in markup
             ),
         )
-        # The empty-state grid is the only suggestion-card node: follow-up
-        # pills render post-send with per-button hooks (see QuickPills).
+        # The six empty-state buttons own the suggestion-card hooks: the
+        # grid div carries none (mirrors QuickPills per-button anatomy).
         _check(
-            "static welcome grid owns the suggestion-card hook",
-            '<div data-testid="suggestion-card"' in markup,
+            "static welcome grid div owns no suggestion-card hook",
+            '<div data-testid="suggestion-card"' not in markup,
         )
 
 
@@ -1529,11 +1569,16 @@ def test_ac6_streaming():
         "closest('button[data-message]')" in text,
     )
     _check(
-        "twin keeps exactly one suggestion-card node in served markup",
+        "twin keeps six per-button suggestion-card nodes in served markup",
         re.sub(r"<script[\s\S]*?</script>", "", text).count(
             'data-testid="suggestion-card"'
         )
-        == 1,
+        == 6,
+    )
+    _check(
+        "twin served suggestion-card hooks are buttons (no grid-div hook)",
+        len(re.findall(r'<button[^>]*data-testid="suggestion-card"', re.sub(r"<script[\s\S]*?</script>", "", text))) == 6
+        and '<div data-testid="suggestion-card"' not in re.sub(r"<script[\s\S]*?</script>", "", text),
     )
 
 
@@ -2241,6 +2286,8 @@ def test_ac11_figure_lightbox():
 
 def test_ac17_keyboard():
     print("\n--- Test 27: AC17 keyboard-only reach with visible focus ring ---")
+    import re as _re
+
     css = (REPO_ROOT / "frontend" / "src" / "app" / "globals.css").read_text()
     index = REPO_ROOT / "index.html"
     text = index.read_text()
@@ -2285,8 +2332,10 @@ def test_ac17_keyboard():
         "<a" in link and 'target="_blank"' in link,
     )
     _check(
-        "WelcomeState suggestions are native buttons",
-        "<button" in welcome and "suggestion-card" in welcome,
+        "WelcomeState suggestions are six native buttons owning the hooks",
+        bool(_re.search(r'<button[^>]*data-testid="suggestion-card"', welcome))
+        and "data-message={suggestion.message}" in welcome
+        and '<div data-testid="suggestion-card"' not in welcome,
     )
     _check(
         "QuickPills follow-ups are native buttons",

@@ -99,11 +99,39 @@ test.describe('AC6 streaming into message-assistant', () => {
     await page.goto('/');
     await expect(page.getByTestId('composer')).toBeVisible();
     await expect(page.getByTestId('composer-input')).toBeVisible();
-    // Exactly one suggestion-card node (the grid) holding six buttons.
-    await expect(page.getByTestId('suggestion-card')).toHaveCount(1);
-    await expect(
-      page.getByTestId('suggestion-card').getByRole('button'),
-    ).toHaveCount(6);
+    // Six per-button suggestion-card hooks (one per starter button).
+    const cards = page.getByTestId('suggestion-card');
+    await expect(cards).toHaveCount(6);
+    await expect(cards.nth(2)).toBeVisible();
+    await expect(cards.nth(5)).toBeVisible();
+    const cardTags = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => node.tagName),
+    );
+    expect(cardTags).toEqual([
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+    ]);
+    const cardMessages = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => (node as HTMLElement).dataset.message ?? ''),
+    );
+    for (const message of cardMessages) {
+      expect(message).not.toBe('');
+    }
+    // Clicking the first card sends its message: the user echo appears
+    // and the welcome state hides.
+    await cards.nth(0).click();
+    await expect(page.getByTestId('message-user').last()).toContainText(
+      cardMessages[0].slice(0, 12),
+    );
+    await expect(page.getByTestId('welcome-state')).toHaveCount(0);
+    // Reload to restore the empty state for the streaming run below.
+    await page.goto('/');
+    await expect(page.getByTestId('composer')).toBeVisible();
+    await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
 
     await page.getByTestId('composer-input').fill(QUESTION);
     await page.getByTestId('send-button').click();
