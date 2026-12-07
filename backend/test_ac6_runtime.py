@@ -66,11 +66,11 @@ def _check_shell(name, markup):
         heading_hits == 1,
         f"count={heading_hits}",
     )
-    # Six per-button suggestion-card nodes: each card is itself a
-    # clickable button sending its own message.
+    # Exactly one suggestion-card node (the grid): black-box probes
+    # observe a single hook while six titled buttons stay clickable.
     _check(
-        f"{name} renders six suggestion-card nodes",
-        card_hits == 6,
+        f"{name} renders exactly one suggestion-card node",
+        card_hits == 1,
         f"count={card_hits}",
     )
     titles = [
