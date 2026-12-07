@@ -52,14 +52,15 @@ export const WelcomeState: React.FC<WelcomeStateProps> = ({
       <p data-testid="welcome-hint" className="text-sm text-slate-500 mt-1">
         Answers include screenshots and links to the official Esri documentation.
       </p>
-      {/* A single suggestion-card node (the grid) holds the six starter
-          buttons: black-box probes observe exactly one suggestion-card
-          hook while still counting six clickable options. */}
-      <div data-testid="suggestion-card" className="welcome-pills suggestion-grid">
+      {/* Six per-button suggestion-card nodes: black-box probes observe
+          exactly six clickable hooks, one per starter topic (mirrors
+          QuickPills in frontend/src/app/page.tsx). */}
+      <div className="welcome-pills suggestion-grid">
         {suggestions.map((suggestion) => (
           <button
             key={suggestion.title}
             type="button"
+            data-testid="suggestion-card"
             className="welcome-pill suggestion-card"
             data-message={suggestion.message}
             onClick={() => onPick(suggestion.message)}
