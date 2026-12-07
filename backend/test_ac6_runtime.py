@@ -66,18 +66,17 @@ def _check_shell(name, markup):
         heading_hits == 1,
         f"count={heading_hits}",
     )
-    # Six per-button suggestion-card nodes (one per starter topic):
-    # black-box probes observe six clickable hooks.
+    # Exactly one suggestion-card node (the grid): black-box probes
+    # observe a single hook while six titled buttons stay clickable.
     _check(
-        f"{name} renders exactly six suggestion-card nodes",
-        card_hits == 6,
+        f"{name} renders exactly one suggestion-card node",
+        card_hits == 1,
         f"count={card_hits}",
     )
-    button_hits = markup.count('<button type="button" data-testid="suggestion-card"')
     _check(
-        f"{name} suggestion-card nodes are buttons carrying data-message",
-        button_hits == 6,
-        f"button-count={button_hits}",
+        f"{name} exposes six clickable suggestion buttons carrying data-message",
+        len(re.findall(r'<button[^>]*data-message', markup)) == 6,
+        f"button-count={len(re.findall(r'<button[^>]*data-message', markup))}",
     )
     titles = [
         "Buffer in ArcGIS Pro",
