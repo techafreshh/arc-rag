@@ -60,18 +60,30 @@ def _check_shell(name, markup):
         f"{name} renders welcome-state", 'data-testid="welcome-state"' in markup
     )
     heading_hits = markup.count('data-testid="welcome-heading"')
-    card_hits = markup.count('data-testid="suggestion-card"')
+    card_hits = len(
+        re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)
+    )
     _check(
         f"{name} renders a single welcome-heading h1",
         heading_hits == 1,
         f"count={heading_hits}",
     )
-    # Exactly one suggestion-card node (the grid): black-box probes
-    # observe a single hook while six titled buttons stay clickable.
+    # Six suggestion-card BUTTON nodes: black-box probes count six hooks,
+    # each clickable and carrying data-message.
     _check(
-        f"{name} renders exactly one suggestion-card node",
-        card_hits == 1,
+        f"{name} renders six suggestion-card buttons",
+        card_hits == 6,
         f"count={card_hits}",
+    )
+    _check(
+        f"{name} suggestion-card buttons carry data-message",
+        len(
+            re.findall(
+                r'<button[^>]*data-testid="suggestion-card"[^>]*data-message',
+                markup,
+            )
+        )
+        == 6,
     )
     titles = [
         "Buffer in ArcGIS Pro",
