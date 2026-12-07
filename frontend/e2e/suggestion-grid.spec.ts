@@ -143,41 +143,52 @@ test.describe('PRD 7.3 suggestion-card chrome at 1280px', () => {
   });
 });
 
-// Issue #126 (PRD 7.3 + AC4): clicking the contracted suggestion-card
-// node (the welcome grid DIV) sends its message. The grid is the single
-// hook with data-message for the first suggestion; its guarded onClick
-// sends on gap/padding clicks while button clicks send via the button
-// path, so clicking getByTestId('suggestion-card').nth(0) lands a
-// message-user echo with the first suggestion's text.
-async function checkSuggestionClickSends(page: Page): Promise<void> {
+// Issue #126 (PRD 7.3 + AC4): each starter card is itself the
+// contracted `suggestion-card` node, so clicking any card sends its own
+// message. Six native buttons (mirrors QuickPills); a fresh goto per
+// click keeps each probe on the empty state. The grid DIV stays a plain
+// layout node with a guarded fallback so gap/padding clicks also send
+// the first suggestion.
+async function checkSuggestionClickSends(
+  page: Page,
+  index: number,
+  message: string,
+): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.getByTestId('suggestion-card')).toHaveCount(1);
-  await page.getByTestId('suggestion-card').nth(0).click();
+  await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
+  await page.getByTestId('suggestion-card').nth(index).click();
   await expect(page.getByTestId('message-user').first()).toBeVisible();
   await expect(page.getByTestId('message-user').first()).toContainText(
-    'How do I create a buffer in ArcGIS Pro?',
+    message,
   );
 }
 
 test.describe("issue #126 clicking a suggestion-card sends its message", () => {
-  test('static twin: first card click lands a message-user echo', async ({
-    page,
-  }) => {
-    test.skip(
-      test.info().project.name !== 'static-twin',
-      'static-twin project only',
-    );
-    await checkSuggestionClickSends(page);
-  });
+  const cases: Array<{ index: number; message: string }> = [
+    { index: 0, message: 'How do I create a buffer in ArcGIS Pro?' },
+    { index: 1, message: 'What is a geodatabase?' },
+    { index: 5, message: 'How to use ArcPy for batch processing?' },
+  ];
+  for (const { index, message } of cases) {
+    test(`static twin: card ${index} click lands its message-user echo`, async ({
+      page,
+    }) => {
+      test.skip(
+        test.info().project.name !== 'static-twin',
+        'static-twin project only',
+      );
+      await checkSuggestionClickSends(page, index, message);
+    });
 
-  test('nextjs live shell: first card click lands a message-user echo', async ({
-    page,
-  }) => {
-    test.skip(
-      test.info().project.name !== 'nextjs-live',
-      'nextjs-live project only',
-    );
-    await checkSuggestionClickSends(page);
-  });
+    test(`nextjs live shell: card ${index} click lands its message-user echo`, async ({
+      page,
+    }) => {
+      test.skip(
+        test.info().project.name !== 'nextjs-live',
+        'nextjs-live project only',
+      );
+      await checkSuggestionClickSends(page, index, message);
+    });
+  }
 });
