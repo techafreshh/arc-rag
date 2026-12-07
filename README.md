@@ -173,7 +173,7 @@ cp .env.example backend/.env
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OPENROUTER_API_KEY` | OpenRouter API key for LLM access | *(required)* |
-| `OPENROUTER_MODEL` | LLM model identifier | `deepseek/deepseek-v4.1-flash-1017` |
+| `OPENROUTER_MODEL` | LLM model identifier | `anthropic/claude-3.5-sonnet` |
 | `EMBEDDING_MODEL` | Embedding model identifier | `openai/text-embedding-3-small` |
 | `EMBEDDING_API_KEY` | API key for embeddings (falls back to `OPENROUTER_API_KEY`) | — |
 | `QDRANT_URL` | Qdrant connection URL | `http://localhost:6333` |
@@ -352,7 +352,7 @@ Returns service health status.
 {
   "status": "ok",
   "qdrant": "connected",
-  "model": "deepseek/deepseek-v4.1-flash-1017"
+  "model": "anthropic/claude-3.5-sonnet"
 }
 ```
 
@@ -408,7 +408,7 @@ python scripts/load_qdrant.py --source arcmap --recreate
 Change `OPENROUTER_MODEL` in `backend/.env` and restart the backend:
 
 ```bash
-OPENROUTER_MODEL=openai/gpt-4.1-mini
+OPENROUTER_MODEL=google/gemini-2.5-flash
 ```
 
 No code changes needed — the model is read from the environment at startup.

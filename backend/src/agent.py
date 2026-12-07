@@ -11,14 +11,10 @@ from langfuse import get_client
 load_dotenv()
 
 langfuse = get_client()
-try:
-    if not langfuse.auth_check():
-        print("Warning: Langfuse authentication failed — traces will not be exported")
-except Exception as exc:
-    # Observability must not prevent the app from starting (e.g. expired keys).
-    print(f"Warning: Langfuse auth check failed: {exc} — traces will not be exported")
+if not langfuse.auth_check():
+    print("Warning: Langfuse authentication failed — traces will not be exported")
 
-model = os.getenv("OPENROUTER_MODEL", "deepseek/deepseek-v4.1-flash-1017")
+model = os.getenv("OPENROUTER_MODEL", "anthropic/claude-3.5-sonnet")
 
 Agent.instrument_all()
 
