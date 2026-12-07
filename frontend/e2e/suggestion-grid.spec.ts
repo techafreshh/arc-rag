@@ -144,17 +144,17 @@ test.describe('PRD 7.3 suggestion-card chrome at 1280px', () => {
 });
 
 // Issue #126 (PRD 7.3 + AC4): clicking the contracted suggestion-card
-// node itself sends its message. Exactly one node carries the hook (the
-// first starter card, a native button[data-message]), so clicking
+// nodes sends their messages. Six per-button nodes each carry the hook
+// (native button[data-message]), so clicking
 // getByTestId('suggestion-card').nth(0) lands a message-user echo with
 // the first suggestion's text.
 async function checkSuggestionClickSends(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.getByTestId('suggestion-card')).toHaveCount(1);
+  await expect(page.getByTestId('suggestion-card')).toHaveCount(6);
   await expect(
     page.locator('button[data-testid="suggestion-card"]'),
-  ).toHaveCount(1);
+  ).toHaveCount(6);
   await page.getByTestId('suggestion-card').nth(0).click();
   await expect(page.getByTestId('message-user').first()).toBeVisible();
   await expect(page.getByTestId('message-user').first()).toContainText(

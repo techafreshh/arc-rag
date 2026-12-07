@@ -139,13 +139,13 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
-    welcome_testid_hits = welcome.count('"suggestion-card"')
+    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        'welcome carries a single suggestion-card node on the first card button (strict-single probes click it to send)',
+        'welcome carries six per-button suggestion-card nodes (grid carries none)',
         welcome_testid_hits == 1
         and '<div data-testid="suggestion-card"' not in welcome
-        and 'index === 0 ? "suggestion-card"' in welcome
         and 'suggestions.map' in welcome
+        and 'data-message={suggestion.message}' in welcome
         and 'onClick={() => onPick(suggestion.message)}' in welcome,
         f"found {welcome_testid_hits}",
     )
@@ -538,8 +538,8 @@ def test_static_root_shell():
             f'data-testid="{testid}"' in markup,
         )
     _check(
-        "index.html markup carries a single suggestion-card node",
-        markup.count('data-testid="suggestion-card"') == 1,
+        "index.html markup carries six per-button suggestion-card nodes",
+        markup.count('data-testid="suggestion-card"') == 6,
         f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
     _check(
@@ -598,10 +598,11 @@ def test_ac2_empty_state():
         f"found {welcome.count('message:')}",
     )
     _check(
-        'WelcomeState exposes a single suggestion-card node on the first card (grid carries none)',
-        welcome.count('"suggestion-card"') == 1
+        'WelcomeState exposes six per-button suggestion-card nodes (grid carries none)',
+        welcome.count('data-testid="suggestion-card"') == 1
         and '<div data-testid="suggestion-card"' not in welcome
-        and 'index === 0 ? "suggestion-card"' in welcome
+        and 'suggestions.map' in welcome
+        and 'data-message={suggestion.message}' in welcome
         and 'onClick={() => onPick(suggestion.message)}' in welcome,
         f"found {welcome.count(chr(34) + 'suggestion-card' + chr(34))}",
     )
@@ -651,8 +652,8 @@ def test_ac2_empty_state():
                 "What do you want to learn?" in h1_node,
             )
         _check(
-            "static markup keeps a single suggestion-card node",
-            markup.count('data-testid="suggestion-card"') == 1,
+            "static markup keeps six per-button suggestion-card nodes",
+            markup.count('data-testid="suggestion-card"') == 6,
             f"found {markup.count(chr(34) + 'suggestion-card' + chr(34))}",
         )
         _check(
@@ -663,17 +664,19 @@ def test_ac2_empty_state():
                 title for title in SUGGESTION_TITLES if title not in markup
             ),
         )
-        # The first welcome card owns the contracted suggestion-card
-        # hook: a strict-single probe clicks it and its own data-message
-        # sends via the button[data-message] delegation. Follow-up pills
-        # render post-send with per-button hooks (see QuickPills).
+        # Each welcome card owns the contracted suggestion-card hook:
+        # six per-button nodes each send their own data-message via the
+        # button[data-message] delegation. Follow-up pills render post-send
+        # with the same per-button hooks (see QuickPills).
         _check(
-            "static welcome first card owns the suggestion-card hook (grid carries none)",
-            re.search(
-                r'<button[^>]*data-testid="suggestion-card"[^>]*data-message="[^"]+"',
-                markup,
+            "static welcome cards own the suggestion-card hooks (grid carries none)",
+            len(
+                re.findall(
+                    r'<button[^>]*data-testid="suggestion-card"[^>]*data-message="[^"]+"',
+                    markup,
+                )
             )
-            is not None
+            == 6
             and '<div data-testid="suggestion-card"' not in markup,
         )
 
@@ -1422,11 +1425,11 @@ def test_ac6_streaming():
         "closest('button[data-message]')" in text,
     )
     _check(
-        "twin keeps a single suggestion-card node in served markup",
+        "twin keeps six per-button suggestion-card nodes in served markup",
         re.sub(r"<script[\s\S]*?</script>", "", text).count(
             'data-testid="suggestion-card"'
         )
-        == 1,
+        == 6,
     )
 
 
@@ -2526,8 +2529,7 @@ def test_chat_module_home():
         for testid in testids:
             _check(
                 f"chat/{filename} keeps data-testid=\"{testid}\"",
-                f'data-testid="{testid}"' in text
-                or ('data-testid' in text and f'"{testid}"' in text),
+                f'data-testid="{testid}"' in text,
             )
     # Absolute imports retargeted to the new home.
     page_text = PAGE_TSX.read_text()
