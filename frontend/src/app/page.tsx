@@ -564,7 +564,7 @@ function HomePageInner() {
     <div className="flex flex-col h-screen shell-root">
       <SkipLink />
       <AppHeader />
-      <main className="shell-main flex-1 min-h-0 flex flex-col">
+      <main className={`shell-main flex-1 min-h-0 flex flex-col${showWelcome ? " has-welcome" : ""}`}>
         {showWelcome && <WelcomeState onPick={handleSend} />}
         {/* PRD 10 one-h1-per-state: the conversation state keeps exactly one
             h1 (screen-reader-only, so the visual design is unchanged) once

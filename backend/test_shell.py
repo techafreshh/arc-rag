@@ -1149,6 +1149,79 @@ def test_ac14_jump_to_latest():
     )
 
 
+def test_prd72_74_layout():
+    print("\n--- Test 33: PRD 7.2/7.4 layout (welcome centering, jump dock, bubble rhythm) ---")
+    import re
+
+    css = GLOBALS_CSS.read_text()
+    index = REPO_ROOT / "index.html"
+    text = index.read_text()
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0] if "<style>" in text else ""
+    page = PAGE_TSX.read_text()
+    for label, body in (("globals.css", css), ("static twin <style>", style)):
+        _check(
+            f"{label} centers the empty state via shell-main.has-welcome",
+            re.search(r"\.shell-main\.has-welcome\s*\{[^}]*justify-content:\s*center", body) is not None,
+        )
+        _check(
+            f"{label} collapses the empty message-list so welcome centers",
+            re.search(r"\.shell-main\.has-welcome\s+\.message-list\s*\{[^}]*flex:\s*0\s+0\s+auto", body) is not None,
+        )
+        jump_blocks = re.findall(r"\.jump-to-latest\s*\{[^}]*\}", body)
+        jump_all = " ".join(jump_blocks)
+        _check(
+            f"{label} docks the jump pill bottom-right above the composer",
+            "right: 1.5rem" in jump_all
+            and "left: auto" in jump_all
+            and "transform: none" in jump_all
+            and "bottom: 0.75rem" in jump_all,
+        )
+        _check(
+            f"{label} jump pill keeps the 1rem mobile gutter",
+            "right: 1rem" in jump_all,
+        )
+        bubble = re.search(r"\.message-bubble\s*\{[^}]*\}", body)
+        bubble_block = bubble.group(0) if bubble else ""
+        _check(
+            f"{label} bubble rhythm is a 32px collapsed margin",
+            "margin: 2rem auto" in bubble_block,
+        )
+        _check(
+            f"{label} bubble inner padding is a uniform 12px",
+            "padding: 0.75rem" in bubble_block,
+        )
+        _check(
+            f"{label} user bubble keeps 2rem vertical rhythm on desktop",
+            "margin: 2rem 1.5rem 2rem auto" in body,
+        )
+        _check(
+            f"{label} user bubble keeps 2rem vertical rhythm on mobile",
+            "margin: 2rem 1rem 2rem auto" in body,
+        )
+        _check(
+            f"{label} jump pill never centers via left 50%",
+            "left: 50%" not in body and "translateX(-50%)" not in body,
+        )
+    _check(
+        "live shell conditions has-welcome on showWelcome",
+        'has-welcome' in page and 'showWelcome ? " has-welcome"' in page,
+    )
+    _check(
+        "static twin ships has-welcome on the initial empty state",
+        '<main class="shell-main has-welcome"' in text,
+    )
+    _check(
+        "static twin toggles has-welcome from welcomeVisible",
+        "welcomeVisible" in text
+        and "classList.add('has-welcome')" in text
+        and "classList.remove('has-welcome')" in text,
+    )
+    _check(
+        "static twin clears has-welcome on send",
+        re.search(r"function handleSend[\s\S]*?classList\.remove\('has-welcome'\)", text) is not None,
+    )
+
+
 def test_ac5_tool_activity():
     print("\n--- Test 15: AC5 tool-activity row before first token ---")
     import re
@@ -2606,6 +2679,7 @@ def test():
     test_prd73_suggestion_chrome()
     test_prd712_composer_chrome()
     test_prd5_composer_tokens()
+    test_prd72_74_layout()
     print(f"\nResults: {PASS_COUNT} passed, {FAIL_COUNT} failed")
     if FAIL_COUNT:
         print("SOME TESTS FAILED")

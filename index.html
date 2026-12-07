@@ -97,6 +97,11 @@
     .header-tag { display: none; }
   }
   .shell-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
+  /* PRD 7.2/7.4 empty-state centering (parity with frontend/src/app/globals.css):
+     while welcome is shown, shell-main centers its content and the empty
+     message-list collapses so free space centers the welcome-state. */
+  .shell-main.has-welcome { justify-content: center; }
+  .shell-main.has-welcome .message-list { flex: 0 0 auto; }
   .welcome-state { flex-shrink: 0; margin: 0 auto; max-width: var(--layout-max, 47.5rem); width: 100%; padding: 1rem 1.5rem; text-align: center; }
   .welcome-state h1 { font-size: 2.5rem; line-height: 2.75rem; font-weight: 500; margin: 0; }
   .welcome-state p { font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0; }
@@ -127,7 +132,7 @@
   .message-list { position: relative; width: 100%; min-width: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: clip; }
   .message-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; width: 100%; padding-bottom: 0.5rem; }
   .jump-to-latest {
-    position: absolute; bottom: 0.75rem; left: 50%; transform: translateX(-50%); z-index: 10;
+    position: absolute; bottom: 0.75rem; left: auto; right: 1.5rem; transform: none; z-index: 10;
     border: 0; border-radius: var(--radius-pill, 9999px); padding: 0.5rem 1rem;
     font-size: 0.8125rem; font-weight: 600; line-height: 1.25rem;
     color: #fff; background: var(--color-brand, #0079c1);
@@ -135,14 +140,14 @@
   }
   .jump-to-latest:hover { background: var(--color-brand-dark, #0c4a6e); }
   .message-bubble {
-    margin: 0.5rem auto; max-width: var(--layout-max, 47.5rem); width: calc(100% - 3rem); min-width: 0;
-    border-radius: var(--radius-md, 0.75rem); padding: 0.625rem 0.875rem; font-size: 0.875rem; line-height: 1.5rem;
+    margin: 2rem auto; max-width: var(--layout-max, 47.5rem); width: calc(100% - 3rem); min-width: 0;
+    border-radius: var(--radius-md, 0.75rem); padding: 0.75rem; font-size: 0.875rem; line-height: 1.5rem;
     overflow-wrap: anywhere;
   }
   /* PRD 7.5 user bubble: right-aligned chat bubble (parity with
      frontend/src/app/globals.css). */
   .message-bubble.message-user {
-    margin: 0.5rem 1.5rem 0.5rem auto;
+    margin: 2rem 1.5rem 2rem auto;
     width: fit-content;
     max-width: 85%;
     border-radius: var(--radius-md, 0.75rem);
@@ -322,13 +327,15 @@
     .welcome-pill, .suggestion-card { width: 100%; max-width: 100%; text-align: left; }
     .composer { padding-left: 1rem; padding-right: 1rem; }
     .message-bubble, .error-banner, .loading-state, .tool-activity { width: calc(100% - 2rem); }
+    /* PRD 7.2/7.4 jump pill: docked bottom-right above the composer. */
+    .jump-to-latest { right: 1rem; }
     /* PRD 5/7.2 hero type: 32px/38px mobile override. */
     .welcome-state h1 { font-size: 2rem; line-height: 2.375rem; }
     /* PRD 7.5: keep the right-aligned user bubble overflow-free at 360px. */
     .message-bubble.message-user {
       width: fit-content;
       max-width: 85%;
-      margin: 0.5rem 1rem 0.5rem auto;
+      margin: 2rem 1rem 2rem auto;
     }
   }
   @media (min-width: 40rem) {
@@ -373,7 +380,7 @@
       <a data-testid="header-docs-link" class="app-docs-link" href="https://pro.arcgis.com/en/pro-app/latest/" target="_blank" rel="noopener noreferrer">Esri docs</a>
     </div>
   </header>
-  <main class="shell-main" id="shell-main">
+  <main class="shell-main has-welcome" id="shell-main">
     <section data-testid="welcome-state" class="welcome-state" id="welcome-state">
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
@@ -820,6 +827,14 @@
   }
 
   function renderPills() {
+    // PRD 7.2/7.4 empty-state centering: toggle has-welcome on
+    // #shell-main from welcomeVisible so the welcome-state vertically
+    // centers while the conversation state stays top-anchored.
+    var shellMain = document.getElementById('shell-main');
+    if (shellMain) {
+      if (welcomeVisible) { shellMain.classList.add('has-welcome'); }
+      else { shellMain.classList.remove('has-welcome'); }
+    }
     // The welcome section unmounts on first send (mirroring the Next.js
     // shell's conditional render) so probes count exactly six cards.
     // PRD 10 one-h1-per-state: the conversation state keeps exactly one
@@ -967,6 +982,8 @@
     if (!text || sending) { return; }
     if (welcomeVisible) {
       welcomeVisible = false;
+      var shellMain = document.getElementById('shell-main');
+      if (shellMain) { shellMain.classList.remove('has-welcome'); }
       if (welcomeEl && welcomeEl.parentNode) { welcomeEl.parentNode.removeChild(welcomeEl); }
     }
     sending = true;
