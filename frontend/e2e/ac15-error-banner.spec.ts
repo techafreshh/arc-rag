@@ -33,8 +33,9 @@ test.describe('AC15 fetch-failure error-banner with Retry', () => {
     );
     const errors = await collectConsoleErrors(page);
 
-    // Simulation hook only: the twin performs zero fetches by design, so
-    // its failure branch is driven by `?simulateFetchFailure=1`.
+    // Simulation hook: `?simulateFetchFailure=1` short-circuits the
+    // per-send `api/copilotkit` reachability probe to failure without
+    // issuing any request.
     await page.goto('/?simulateFetchFailure=1');
     await expect(page.getByTestId('composer')).toBeVisible();
 
@@ -73,6 +74,76 @@ test.describe('AC15 fetch-failure error-banner with Retry', () => {
     // Retry does not duplicate the echo and does not clear history: still
     // exactly one matching user message and the banner is still visible.
     await retry.click();
+    const matchingEcho = page
+      .getByTestId('user-message')
+      .filter({ hasText: QUESTION });
+    await expect(matchingEcho).toHaveCount(1);
+    await expect(page.getByTestId('error-banner')).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(matchingEcho).toHaveCount(1);
+    await expect(page.getByTestId('user-message').last()).toContainText(
+      QUESTION,
+    );
+
+    expect(errors, `console errors: ${errors.join('\n')}`).toEqual([]);
+  });
+
+  test('static twin: plain send without the hook shows banner with Retry (request-observed)', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name !== 'static-twin',
+      'static-twin project only',
+    );
+    const errors = await collectConsoleErrors(page);
+
+    // No simulation hook: the per-send `GET api/copilotkit` probe is
+    // observed, and the bare-static-host sentinel (`status: unavailable`)
+    // drives the failure branch — the proof a real backend outage takes
+    // the same path.
+    await page.goto('/');
+    await expect(page.getByTestId('composer')).toBeVisible();
+
+    // No banner before any send.
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+
+    await page.getByTestId('composer-input').fill(QUESTION);
+    const probeRequest = page.waitForRequest('**/api/copilotkit**');
+    await page.getByTestId('send-button').click();
+    await probeRequest;
+
+    // The loading window still shows on the failure path.
+    await expect(page.getByTestId('loading-state')).toBeVisible();
+    await expect(page.getByTestId('streaming-indicator')).toBeVisible();
+
+    // The banner lands with the Retry control and the failure copy.
+    const banner = page.getByTestId('error-banner');
+    await expect(banner).toBeVisible({ timeout: 15_000 });
+    await expect(banner).toHaveAttribute('role', 'alert');
+    await expect(banner).toContainText(/Something went wrong while answering\. Try again/i);
+    const retry = page.getByTestId('retry-button');
+    await expect(retry).toBeVisible();
+    await expect(retry).toHaveText('Retry');
+
+    // The conversation is preserved: the user echo stays and the
+    // illustrative example still lands below it.
+    await expect(page.getByTestId('user-message').last()).toContainText(
+      QUESTION,
+    );
+    const assistant = page.getByTestId('message-assistant');
+    await expect(assistant.first()).toBeVisible({ timeout: 15_000 });
+    await expect(assistant.first()).toContainText('illustrative example');
+    await expect(page.getByTestId('chat-status')).toContainText(
+      'Answer complete',
+    );
+    await expect(page.getByTestId('loading-state')).toHaveCount(0);
+
+    // Retry re-probes and preserves the conversation: still exactly one
+    // matching user message and the banner is visible again.
+    const retryProbe = page.waitForRequest('**/api/copilotkit**');
+    await retry.click();
+    await retryProbe;
     const matchingEcho = page
       .getByTestId('user-message')
       .filter({ hasText: QUESTION });

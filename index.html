@@ -13,8 +13,12 @@
   data-testid hooks, same copy, same class names where practical) so
   black-box probes observe an identical contract whichever server answers.
   The Next.js app remains the live product; this file is its offline-capable
-  static twin. It performs no fetches: answers are deterministic
-  illustrative examples rendered locally (clearly labelled as such).
+  static twin. Answers are deterministic illustrative examples rendered
+  locally (clearly labelled as such); every send also issues one
+  lightweight `GET api/copilotkit` reachability probe (same endpoint
+  shape as the live shell's `runtimeUrl="/api/copilotkit"`) whose
+  observed outcome drives the AC15 fetch-failure banner, so a real
+  backend outage surfaces the banner instead of a hard-coded answer.
 -->
 <html lang="en">
 <head>
@@ -442,13 +446,24 @@
   var sending = false;
   var pendingTimer = null;
   var idCounter = 0;
-  // AC15 simulated fetch failure: when set, `renderMessages` shows the
+  // AC15 fetch failure: when set, `renderMessages` shows the
   // `error-banner` alert with a `retry-button` while the conversation
-  // stays visible. Armed only by probe-agnostic signals below (the
-  // `?simulateFetchFailure=1` test/simulation hook or `navigator.onLine
-  // === false`); normal twin runs are unaffected. The twin performs
-  // zero fetches by design, so it cannot observe a real AG-UI failure.
+  // stays visible. Driven by the observed outcome of the per-send
+  // `api/copilotkit` reachability probe below (`probeOutcome !== 'live'`
+  // at settle time); the `?simulateFetchFailure=1` test/simulation hook
+  // and `navigator.onLine === false` short-circuit to failure without
+  // issuing any request. A bare static host answers the probe 200 with
+  // the `api/copilotkit` sentinel (`status: unavailable`), so the twin
+  // settles on the banner branch there too — still console-clean.
   var fetchFailed = false;
+  // Per-send AG-UI reachability probe state: one lightweight GET to the
+  // relative `api/copilotkit` URL per send/retry, identified by run id
+  // so a late resolution can never flip UI after a stop or a newer run.
+  var API_URL = 'api/copilotkit';
+  var FETCH_TIMEOUT_MS = 6000;
+  var probeRunId = 0;
+  var probeController = null;
+  var probeOutcome = 'pending';
   var lastQuestion = '';
   // AC14 sticky auto-follow (mirrors the live shell): stay pinned while
   // the reader is near the live tail; a scroll-away clears the flag so
@@ -885,6 +900,65 @@
 
   function setStatus(text) { statusEl.textContent = text; }
 
+  // AC15 reachability probe: resolves `'live'` only on an HTTP 200
+  // response whose JSON parses with `status === 'ok'`; every other
+  // outcome (non-OK, unparseable body, timeout, abort, offline) is
+  // `'down'`. The simulation hook and `navigator.onLine === false`
+  // return `'down'` synchronously without issuing any request. All
+  // rejections are silently caught: a failure the shell surfaces inline
+  // must never leak to the console (quietCopilotErrors doctrine).
+  // Returns the synchronous outcome (`'down'` or `'pending'`); the
+  // async fetch settles `probeOutcome` later, guarded by `runId`.
+  function probeAnswerBackend(runId) {
+    var simulated = false;
+    try {
+      simulated = new URLSearchParams(location.search).get('simulateFetchFailure') === '1' ||
+        (typeof navigator !== 'undefined' && navigator.onLine === false);
+    } catch (e) { simulated = false; }
+    if (simulated) { return 'down'; }
+    var controller = null;
+    try {
+      if (typeof AbortController !== 'undefined') {
+        controller = new AbortController();
+        if (runId === probeRunId) { probeController = controller; }
+      }
+    } catch (e) { controller = null; }
+    var timeoutId = null;
+    var clearTimer = function () {
+      if (timeoutId !== null) { window.clearTimeout(timeoutId); timeoutId = null; }
+    };
+    try {
+      if (controller) {
+        timeoutId = window.setTimeout(function () {
+          timeoutId = null;
+          try { controller.abort(); } catch (e) {}
+        }, FETCH_TIMEOUT_MS);
+      }
+      fetch(API_URL, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      }).then(function (response) {
+        clearTimer();
+        if (runId !== probeRunId) { return; }
+        if (!response || !response.ok) { probeOutcome = 'down'; return undefined; }
+        return response.json().then(function (data) {
+          if (runId !== probeRunId) { return; }
+          probeOutcome = (data && data.status === 'ok') ? 'live' : 'down';
+        }, function () {
+          if (runId === probeRunId) { probeOutcome = 'down'; }
+        });
+      }, function () {
+        clearTimer();
+        if (runId === probeRunId) { probeOutcome = 'down'; }
+      });
+    } catch (e) {
+      clearTimer();
+      if (runId === probeRunId) { probeOutcome = 'down'; }
+    }
+    return 'pending';
+  }
+
   function handleSend(raw) {
     var text = String(raw).trim();
     if (!text || sending) { return; }
@@ -911,23 +985,37 @@
     setStatus('Working on your answer…');
     // Minimum visible loading window so probes reliably observe the
     // loading-state/streaming-indicator hooks before the answer lands.
-    // AC15: the `?simulateFetchFailure=1` test/simulation hook (or an
-    // offline browser) takes the failure branch instead: the loading
-    // window still shows, then the illustrative example lands *plus* the
-    // banner, with `Answer complete` status and history preserved.
-    var simulateFailure = false;
-    try {
-      simulateFailure = new URLSearchParams(location.search).get('simulateFetchFailure') === '1' ||
-        (typeof navigator !== 'undefined' && navigator.onLine === false);
-    } catch (e) { simulateFailure = false; }
+    // AC15: the per-send reachability probe fires now; the 900 ms timer
+    // stays the sole settle driver. When it fires, a stale run returns
+    // without touching UI, a still-pending probe counts as failure (a
+    // backend too slow to answer is a failure the banner must surface),
+    // and the illustrative example lands *plus* the banner unless the
+    // probe observed a live backend — with `Answer complete` status and
+    // history preserved either way.
+    if (probeController) {
+      try { probeController.abort(); } catch (e) {}
+      probeController = null;
+    }
+    probeRunId += 1;
+    var run = probeRunId;
+    probeOutcome = 'pending';
+    probeOutcome = probeAnswerBackend(run);
     pendingTimer = window.setTimeout(function () {
       pendingTimer = null;
+      if (run !== probeRunId) { return; }
+      if (probeOutcome === 'pending') {
+        probeOutcome = 'down';
+        if (probeController) {
+          try { probeController.abort(); } catch (e) {}
+          probeController = null;
+        }
+      }
       idCounter += 1;
       messages.push({ id: 'assistant-' + idCounter, role: 'assistant', content: answerFor(text) });
       sending = false;
       stopEl.hidden = true;
       syncSendState();
-      fetchFailed = simulateFailure;
+      fetchFailed = (probeOutcome !== 'live');
       renderMessages();
       setStatus('Answer complete');
     }, 900);
@@ -935,8 +1023,9 @@
 
   // AC15 retry: re-run the last question without pushing a duplicate
   // user bubble and without clearing `messages`. A no-op while a run is
-  // in flight. Under the simulation hook the retried run fails again
-  // and re-shows the banner; otherwise it settles banner-free.
+  // in flight. The retried run re-arms the reachability probe, so it
+  // re-derives the banner from the fresh probe outcome (failure again
+  // under the simulation hook or against a backend-down host).
   function handleRetry() {
     if (sending) { return; }
     var question = lastQuestion;
@@ -952,19 +1041,30 @@
     syncSendState();
     renderMessages();
     setStatus('Working on your answer…');
+    if (probeController) {
+      try { probeController.abort(); } catch (e) {}
+      probeController = null;
+    }
+    probeRunId += 1;
+    var retryRun = probeRunId;
+    probeOutcome = 'pending';
+    probeOutcome = probeAnswerBackend(retryRun);
     pendingTimer = window.setTimeout(function () {
       pendingTimer = null;
+      if (retryRun !== probeRunId) { return; }
+      if (probeOutcome === 'pending') {
+        probeOutcome = 'down';
+        if (probeController) {
+          try { probeController.abort(); } catch (e) {}
+          probeController = null;
+        }
+      }
       idCounter += 1;
       messages.push({ id: 'assistant-' + idCounter, role: 'assistant', content: answerFor(question) });
       sending = false;
       stopEl.hidden = true;
       syncSendState();
-      var stillFailing = false;
-      try {
-        stillFailing = new URLSearchParams(location.search).get('simulateFetchFailure') === '1' ||
-          (typeof navigator !== 'undefined' && navigator.onLine === false);
-      } catch (e) { stillFailing = false; }
-      fetchFailed = stillFailing;
+      fetchFailed = (probeOutcome !== 'live');
       renderMessages();
       setStatus('Answer complete');
     }, 900);
@@ -972,8 +1072,15 @@
 
   // User cancel: drop the pending answer, restore the composer, keep the
   // already-sent user message with no assistant reply and no error.
+  // Invalidates the run and aborts the in-flight probe so a late fetch
+  // resolution can never flip UI after a stop (stale-run guard).
   function handleStop() {
     if (!sending) { return; }
+    probeRunId += 1;
+    if (probeController) {
+      try { probeController.abort(); } catch (e) {}
+      probeController = null;
+    }
     if (pendingTimer !== null) {
       window.clearTimeout(pendingTimer);
       pendingTimer = null;
