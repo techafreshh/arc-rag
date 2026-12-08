@@ -452,6 +452,17 @@ def test_figure_fallback():
         "failed figure image no longer collapses to zero size",
         'style.display = "none"' not in markdown,
     )
+    twin = (REPO_ROOT / "index.html").read_text()
+    _check(
+        "twin stylesheet honors hidden on figure image and fallback",
+        ".md-img[hidden]" in twin
+        and ".md-img-fallback[hidden]" in twin
+        and "display: none" in twin,
+    )
+    _check(
+        "live stylesheet honors hidden on figure image and fallback",
+        ".md-img[hidden]" in css and ".md-img-fallback[hidden]" in css and "display: none" in css,
+    )
 
 
 def test_optimistic_send():
