@@ -463,6 +463,17 @@ def test_figure_fallback():
         "live stylesheet honors hidden on figure image and fallback",
         ".md-img[hidden]" in css and ".md-img-fallback[hidden]" in css and "display: none" in css,
     )
+    _check(
+        "twin figure template emits no always-present fallback node",
+        '<span class="md-img-fallback"' not in twin,
+    )
+    _check(
+        "twin error path lazily creates the fallback on image failure",
+        "querySelectorAll('.md-img')" in twin
+        and "querySelector('.md-img-fallback')" in twin
+        and "createElement('span')" in twin
+        and "md-img-fallback" in twin,
+    )
 
 
 def test_optimistic_send():

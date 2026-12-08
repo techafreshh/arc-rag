@@ -64,6 +64,35 @@ async function proveFigureLightbox(page: Page, errors: string[]) {
   const openerLabel = await opener.getAttribute('aria-label');
   expect(openerLabel).toMatch(/Open image/);
 
+  // PRD 7.9: the success path renders no fallback node, so the figure
+  // button measures exactly the image (no always-visible dashed box
+  // duplicating the caption). Proved at desktop and 360px widths.
+  await expect(figure.locator('.md-img').first()).toBeVisible();
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 360, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(figure.locator('.md-img-fallback')).toHaveCount(0);
+    const rects = await page.evaluate(() => {
+      const btn = document.querySelector(
+        '[data-testid="figure"] .md-figure-button',
+      ) as HTMLElement | null;
+      const img = btn
+        ? (btn.querySelector('.md-img') as HTMLElement | null)
+        : null;
+      if (!btn || !img) return null;
+      return {
+        buttonHeight: btn.getBoundingClientRect().height,
+        imageHeight: img.getBoundingClientRect().height,
+      };
+    });
+    expect(rects).not.toBeNull();
+    expect(
+      Math.abs(rects!.buttonHeight - rects!.imageHeight),
+    ).toBeLessThanOrEqual(2);
+  }
+
   // Open via the thumbnail button: the dialog mounts with focus inside.
   await opener.click();
   const lightbox = page.getByTestId('image-lightbox');
