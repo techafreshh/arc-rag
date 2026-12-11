@@ -463,18 +463,19 @@ def test_figure_fallback():
         "img.hidden = true" in twin and "fallback.hidden = false" in twin,
     )
     # PRD 7.9: the classes' author display:block must not beat [hidden], or
-    # every figure shows an extra dashed box duplicating the caption.
-    _check(
-        "twin stylesheet honors hidden on figure image and fallback",
-        ".md-img[hidden]" in twin
-        and ".md-img-fallback[hidden]" in twin
-        and "display: none" in twin,
+    # every figure shows an extra dashed box duplicating the caption. Pin the
+    # scoped rule itself so an unrelated display:none cannot satisfy the test.
+    hidden_rule = re.compile(
+        r"\.md-img\[hidden\],\s*\.md-img-fallback\[hidden\]"
+        r"\s*\{[^}]*display:\s*none"
     )
     _check(
-        "live stylesheet honors hidden on figure image and fallback",
-        ".md-img[hidden]" in css
-        and ".md-img-fallback[hidden]" in css
-        and "display: none" in css,
+        "twin stylesheet scopes hidden to the figure image and fallback",
+        hidden_rule.search(twin) is not None,
+    )
+    _check(
+        "live stylesheet scopes hidden to the figure image and fallback",
+        hidden_rule.search(css) is not None,
     )
 
 
