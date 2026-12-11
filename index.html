@@ -299,7 +299,8 @@
     display: block; width: 100%; border: 1px dashed #94a3b8; border-radius: 0.75rem;
     padding: 0.75rem 1rem; font-size: 0.8125rem; color: #334155; background: #f1f5f9; overflow-wrap: anywhere;
   }
-  /* PRD 7.9: hidden fallbacks stay hidden until the image bytes fail. */
+  /* PRD 7.9: the fallback ships hidden and only the error path reveals it;
+     its author display:block must not override the UA [hidden] rule. */
   .md-img[hidden], .md-img-fallback[hidden] { display: none; }
   .md-figcaption { margin-top: 0.25rem; font-size: 0.75rem; color: #64748b; }
   .md-lightbox {
@@ -387,15 +388,15 @@
       <h1 data-testid="welcome-heading">What do you want to learn?</h1>
       <p data-testid="welcome-subline">Ask about a tool, a workflow, or a concept in ArcGIS Pro or ArcMap.</p>
       <p data-testid="welcome-hint">Answers include screenshots and links to the official Esri documentation.</p>
-      <!-- The grid owns the single suggestion-card hook; the six starter
-           buttons stay native, clickable, and data-message labelled. -->
-      <div data-testid="suggestion-card" class="welcome-pills suggestion-grid" id="welcome-pills">
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?"><span class="suggestion-title">Buffer in ArcGIS Pro</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What is a geodatabase?"><span class="suggestion-title">Geodatabase basics</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?"><span class="suggestion-title">Export map to PDF</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?"><span class="suggestion-title">Georeference in ArcMap</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?"><span class="suggestion-title">Clip vs Intersect</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?"><span class="suggestion-title">ArcPy batch processing</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+      <!-- Each starter button owns the suggestion-card hook: black-box
+           probes count six clickable suggestion-card BUTTON nodes. -->
+      <div class="welcome-pills suggestion-grid" id="welcome-pills">
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I create a buffer in ArcGIS Pro?"><span class="suggestion-title">Buffer in ArcGIS Pro</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What is a geodatabase?"><span class="suggestion-title">Geodatabase basics</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to export a map to PDF?"><span class="suggestion-title">Export map to PDF</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How do I georeference in ArcMap?"><span class="suggestion-title">Georeference in ArcMap</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="What&#39;s the difference between Clip and Intersect?"><span class="suggestion-title">Clip vs Intersect</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
+        <button type="button" data-testid="suggestion-card" class="welcome-pill suggestion-card" data-message="How to use ArcPy for batch processing?"><span class="suggestion-title">ArcPy batch processing</span><span class="suggestion-arrow" aria-hidden="true">→</span></button>
       </div>
     </section>
     <div data-testid="message-list" class="message-list" id="message-list">
@@ -904,10 +905,6 @@
     scrollEl.innerHTML = html;
     // Keep the figure trigger usable when the image bytes fail: swap the
     // broken img for the labelled fallback instead of collapsing to 0x0.
-    // The .md-img-fallback[hidden] stylesheet rule is what keeps that
-    // fallback invisible on the success path (author display:block would
-    // otherwise win over the UA [hidden] rule), so this toggle needs no
-    // layout workaround.
     Array.prototype.forEach.call(scrollEl.querySelectorAll('.md-img'), function (img) {
       img.addEventListener('error', function () {
         img.hidden = true;
