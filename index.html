@@ -592,6 +592,7 @@
           '" data-alt="' + escapeHtml(m[1]) + '" aria-label="' + escapeHtml(label) + '">' +
           '<img src="' + escapeHtml(m[2]) + '" alt="' + escapeHtml(m[1]) +
           '" class="md-img" loading="lazy">' +
+          '<span class="md-img-fallback" hidden>' + escapeHtml(m[1] || m[2]) + '</span>' +
           '</button>' +
           (m[1] ? '<figcaption class="md-figcaption">' + escapeHtml(m[1]) + '</figcaption>' : '') +
           '</figure>';
@@ -901,21 +902,17 @@
         '<div data-testid="tool-activity" class="tool-activity" role="status">' + phase + '</div></div>';
     }
     scrollEl.innerHTML = html;
-    // Keep the figure trigger usable when the image bytes fail: lazily
-    // create the labelled fallback (mirroring Markdown.tsx FigureButton's
-    // conditional-failed render) instead of collapsing to 0x0. The
-    // success path keeps the button as img-only, so no hidden node
-    // depends on a specificity fight to stay invisible.
+    // Keep the figure trigger usable when the image bytes fail: swap the
+    // broken img for the labelled fallback instead of collapsing to 0x0.
+    // The .md-img-fallback[hidden] stylesheet rule is what keeps that
+    // fallback invisible on the success path (author display:block would
+    // otherwise win over the UA [hidden] rule), so this toggle needs no
+    // layout workaround.
     Array.prototype.forEach.call(scrollEl.querySelectorAll('.md-img'), function (img) {
       img.addEventListener('error', function () {
         img.hidden = true;
-        var button = img.parentNode;
-        if (button && !button.querySelector('.md-img-fallback')) {
-          var fallback = document.createElement('span');
-          fallback.className = 'md-img-fallback';
-          fallback.textContent = img.alt || (button.getAttribute && button.getAttribute('data-img')) || '';
-          button.appendChild(fallback);
-        }
+        var fallback = img.parentNode && img.parentNode.querySelector('.md-img-fallback');
+        if (fallback) { fallback.hidden = false; }
       });
     });
     if (stickToBottom) {

@@ -64,16 +64,18 @@ async function proveFigureLightbox(page: Page, errors: string[]) {
   const openerLabel = await opener.getAttribute('aria-label');
   expect(openerLabel).toMatch(/Open image/);
 
-  // PRD 7.9: the success path renders no fallback node, so the figure
+  // PRD 7.9: the hidden fallback never takes layout space, so the figure
   // button measures exactly the image (no always-visible dashed box
-  // duplicating the caption). Proved at desktop and 360px widths.
+  // duplicating the caption). Proved at desktop and 360px widths. The
+  // React shell renders no fallback node at all; toBeHidden passes for
+  // both that and the twin's hidden span.
   await expect(figure.locator('.md-img').first()).toBeVisible();
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 360, height: 800 },
   ]) {
     await page.setViewportSize(viewport);
-    await expect(figure.locator('.md-img-fallback')).toHaveCount(0);
+    await expect(figure.locator('.md-img-fallback')).toBeHidden();
     const rects = await page.evaluate(() => {
       const btn = document.querySelector(
         '[data-testid="figure"] .md-figure-button',
