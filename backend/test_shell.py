@@ -452,6 +452,30 @@ def test_figure_fallback():
         "failed figure image no longer collapses to zero size",
         'style.display = "none"' not in markdown,
     )
+    twin = (REPO_ROOT / "index.html").read_text()
+    _check(
+        "twin figure template renders the fallback hidden",
+        '<span class="md-img-fallback" hidden>' in twin,
+    )
+    _check(
+        "twin error path toggles hidden instead of inline display",
+        "img.hidden = true" in twin and "fallback.hidden = false" in twin,
+    )
+    # PRD 7.9: the classes' author display:block must not beat [hidden], or
+    # every figure shows an extra dashed box duplicating the caption. Pin the
+    # scoped rule itself so an unrelated display:none cannot satisfy the test.
+    hidden_rule = re.compile(
+        r"\.md-img\[hidden\],\s*\.md-img-fallback\[hidden\]"
+        r"\s*\{[^}]*display:\s*none"
+    )
+    _check(
+        "twin stylesheet scopes hidden to the figure image and fallback",
+        hidden_rule.search(twin) is not None,
+    )
+    _check(
+        "live stylesheet scopes hidden to the figure image and fallback",
+        hidden_rule.search(css) is not None,
+    )
 
 
 def test_optimistic_send():

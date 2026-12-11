@@ -64,6 +64,37 @@ async function proveFigureLightbox(page: Page, errors: string[]) {
   const openerLabel = await opener.getAttribute('aria-label');
   expect(openerLabel).toMatch(/Open image/);
 
+  // PRD 7.9: the hidden fallback never takes layout space, so the figure
+  // button measures exactly the image (no always-visible dashed box
+  // duplicating the caption). Proved at desktop and 360px widths. The
+  // React shell renders no fallback node at all; toBeHidden passes for
+  // both that and the twin's hidden span.
+  await expect(figure.locator('.md-img').first()).toBeVisible();
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 360, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(figure.locator('.md-img-fallback')).toBeHidden();
+    const rects = await page.evaluate(() => {
+      const btn = document.querySelector(
+        '[data-testid="figure"] .md-figure-button',
+      ) as HTMLElement | null;
+      const img = btn
+        ? (btn.querySelector('.md-img') as HTMLElement | null)
+        : null;
+      if (!btn || !img) return null;
+      return {
+        buttonHeight: btn.getBoundingClientRect().height,
+        imageHeight: img.getBoundingClientRect().height,
+      };
+    });
+    expect(rects).not.toBeNull();
+    expect(
+      Math.abs(rects!.buttonHeight - rects!.imageHeight),
+    ).toBeLessThanOrEqual(2);
+  }
+
   // Open via the thumbnail button: the dialog mounts with focus inside.
   await opener.click();
   const lightbox = page.getByTestId('image-lightbox');
@@ -158,5 +189,46 @@ test.describe('AC11 markdown images in figure with lightbox', () => {
     });
 
     await proveFigureLightbox(page, errors);
+  });
+
+  test('failed image swaps in the labelled fallback without the duplicate box', async ({
+    page,
+  }) => {
+    await askBufferQuestion(page);
+    await expect(page.getByTestId('loading-state')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+
+    const assistant = page.getByTestId('message-assistant').first();
+    await expect(assistant).toBeVisible({ timeout: 30_000 });
+    const figure = assistant.getByTestId('figure').first();
+    await expect(figure).toBeAttached();
+
+    // Break the lazy image the way a dead URL would: the error path must
+    // reveal the fallback (not keep it hidden) while the caption stays put.
+    await figure.locator('.md-img').first().evaluate((node) => {
+      (node as HTMLImageElement).src = 'data:image/png;base64,not-an-image';
+    });
+
+    const fallback = figure.locator('.md-img-fallback').first();
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveText('Buffer diagram');
+    await expect(figure.locator('.md-img')).toBeHidden();
+    await expect(figure.locator('figcaption')).toHaveText('Buffer diagram');
+
+    const geometry = await figure
+      .getByRole('button')
+      .first()
+      .evaluate((button) => {
+        const node = button.querySelector(
+          '.md-img-fallback',
+        ) as HTMLElement | null;
+        return {
+          buttonHeight: button.getBoundingClientRect().height,
+          fallbackHeight: node ? node.getBoundingClientRect().height : 0,
+        };
+      });
+    expect(geometry.fallbackHeight).toBeGreaterThan(0);
+    expect(geometry.buttonHeight).toBeGreaterThan(0);
   });
 });

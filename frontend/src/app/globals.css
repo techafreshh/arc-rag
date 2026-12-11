@@ -834,6 +834,12 @@ ol.md-list {
   overflow-wrap: anywhere;
 }
 
+/* PRD 7.9: hidden fallbacks stay hidden until the image bytes fail. */
+.md-img[hidden],
+.md-img-fallback[hidden] {
+  display: none;
+}
+
 .md-figcaption {
   margin-top: 0.25rem;
   font-size: 0.75rem;
