@@ -140,14 +140,15 @@ def test_interactive_testids():
     composer = (COMPONENTS_DIR / "Composer.tsx").read_text()
     status = (COMPONENTS_DIR / "ChatStatus.tsx").read_text()
     page = PAGE_TSX.read_text()
+    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        "welcome maps the suggestion-card hook onto each button",
-        '<div data-testid="suggestion-card"' not in welcome
-        and re.search(
-            r'<button[\s\S]*?data-testid="suggestion-card"[\s\S]*?data-message',
-            welcome,
-        )
-        is not None,
+        "welcome grid owns exactly one suggestion-card hook",
+        welcome_testid_hits == 1,
+        f"found {welcome_testid_hits}",
+    )
+    _check(
+        "welcome starter buttons stay clickable and labelled",
+        "<button" in welcome and "data-message={suggestion.message}" in welcome,
     )
     _check(
         "follow-up pills keep the suggestion-card hook on each button",
@@ -561,11 +562,17 @@ def test_static_root_shell():
             f'index.html markup renders data-testid="{testid}"',
             f'data-testid="{testid}"' in markup,
         )
+    static_card_hooks = markup.count('data-testid="suggestion-card"')
+    _check(
+        "index.html markup carries exactly one suggestion-card node",
+        static_card_hooks == 1,
+        f"found {static_card_hooks}",
+    )
     static_card_buttons = len(
-        re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)
+        re.findall(r'<button[^>]*class="welcome-pill suggestion-card"', markup)
     )
     _check(
-        "index.html markup carries six suggestion-card button hooks",
+        "index.html markup keeps six suggestion buttons inside the grid",
         static_card_buttons == 6,
         f"found {static_card_buttons}",
     )
@@ -624,14 +631,15 @@ def test_ac2_empty_state():
         welcome.count("message:") >= 6,
         f"found {welcome.count('message:')}",
     )
+    welcome_testid_hits = welcome.count('data-testid="suggestion-card"')
     _check(
-        "WelcomeState maps the suggestion-card hook onto each button",
-        '<div data-testid="suggestion-card"' not in welcome
-        and re.search(
-            r'<button[\s\S]*?data-testid="suggestion-card"[\s\S]*?data-message',
-            welcome,
-        )
-        is not None,
+        "WelcomeState grid owns exactly one suggestion-card hook",
+        welcome_testid_hits == 1,
+        f"found {welcome_testid_hits}",
+    )
+    _check(
+        "WelcomeState starter buttons stay clickable and labelled",
+        "<button" in welcome and "data-message={suggestion.message}" in welcome,
     )
     _check(
         "AppHeader carries no <h1",
@@ -678,19 +686,25 @@ def test_ac2_empty_state():
                 "static h1 carries the hero copy",
                 "What do you want to learn?" in h1_node,
             )
+        static_card_hooks = markup.count('data-testid="suggestion-card"')
+        _check(
+            "static markup keeps exactly one suggestion-card node",
+            static_card_hooks == 1,
+            f"found {static_card_hooks}",
+        )
         static_card_buttons = len(
-            re.findall(r'<button[^>]*data-testid="suggestion-card"', markup)
+            re.findall(r'<button[^>]*class="welcome-pill suggestion-card"', markup)
         )
         _check(
-            "static markup keeps six suggestion-card button hooks",
+            "static markup keeps six suggestion buttons inside the grid",
             static_card_buttons == 6,
             f"found {static_card_buttons}",
         )
         _check(
-            "static suggestion-card buttons carry data-message",
+            "static suggestion buttons carry data-message",
             len(
                 re.findall(
-                    r'<button[^>]*data-testid="suggestion-card"[^>]*data-message',
+                    r'<button[^>]*class="welcome-pill suggestion-card"[^>]*data-message',
                     markup,
                 )
             )
@@ -705,8 +719,8 @@ def test_ac2_empty_state():
             ),
         )
         _check(
-            "static welcome grid does not own the suggestion-card hook",
-            '<div data-testid="suggestion-card"' not in markup,
+            "static welcome grid owns the suggestion-card hook",
+            '<div data-testid="suggestion-card"' in markup,
         )
 
 
@@ -1556,12 +1570,19 @@ def test_ac6_streaming():
         "twin suggestion clicks target message buttons (grid carries no data-message)",
         "closest('button[data-message]')" in text,
     )
+    twin_markup = re.sub(r"<script[\s\S]*?</script>", "", text)
+    twin_card_hooks = twin_markup.count('data-testid="suggestion-card"')
     _check(
-        "twin keeps six suggestion-card button hooks in served markup",
+        "twin keeps exactly one suggestion-card node in served markup",
+        twin_card_hooks == 1,
+        f"found {twin_card_hooks}",
+    )
+    _check(
+        "twin keeps six suggestion buttons inside the grid",
         len(
             re.findall(
-                r'<button[^>]*data-testid="suggestion-card"',
-                re.sub(r"<script[\s\S]*?</script>", "", text),
+                r'<button[^>]*class="welcome-pill suggestion-card"',
+                twin_markup,
             )
         )
         == 6,
