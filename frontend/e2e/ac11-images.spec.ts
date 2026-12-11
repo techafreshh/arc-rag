@@ -190,4 +190,45 @@ test.describe('AC11 markdown images in figure with lightbox', () => {
 
     await proveFigureLightbox(page, errors);
   });
+
+  test('failed image swaps in the labelled fallback without the duplicate box', async ({
+    page,
+  }) => {
+    await askBufferQuestion(page);
+    await expect(page.getByTestId('loading-state')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+
+    const assistant = page.getByTestId('message-assistant').first();
+    await expect(assistant).toBeVisible({ timeout: 30_000 });
+    const figure = assistant.getByTestId('figure').first();
+    await expect(figure).toBeAttached();
+
+    // Break the lazy image the way a dead URL would: the error path must
+    // reveal the fallback (not keep it hidden) while the caption stays put.
+    await figure.locator('.md-img').first().evaluate((node) => {
+      (node as HTMLImageElement).src = 'data:image/png;base64,not-an-image';
+    });
+
+    const fallback = figure.locator('.md-img-fallback').first();
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveText('Buffer diagram');
+    await expect(figure.locator('.md-img')).toBeHidden();
+    await expect(figure.locator('figcaption')).toHaveText('Buffer diagram');
+
+    const geometry = await figure
+      .getByRole('button')
+      .first()
+      .evaluate((button) => {
+        const node = button.querySelector(
+          '.md-img-fallback',
+        ) as HTMLElement | null;
+        return {
+          buttonHeight: button.getBoundingClientRect().height,
+          fallbackHeight: node ? node.getBoundingClientRect().height : 0,
+        };
+      });
+    expect(geometry.fallbackHeight).toBeGreaterThan(0);
+    expect(geometry.buttonHeight).toBeGreaterThan(0);
+  });
 });
