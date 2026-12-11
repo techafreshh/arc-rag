@@ -99,10 +99,12 @@ test.describe('AC6 streaming into message-assistant', () => {
     await page.goto('/');
     await expect(page.getByTestId('composer')).toBeVisible();
     await expect(page.getByTestId('composer-input')).toBeVisible();
-    // Six suggestion-card BUTTON nodes, one per starter topic.
-    await expect(
-      page.locator('button[data-testid="suggestion-card"]'),
-    ).toHaveCount(6);
+    // One suggestion-card grid node holding six starter BUTTONs: probes
+    // resolve the hook to exactly one element while still counting six
+    // clickable options.
+    const grid = page.getByTestId('suggestion-card');
+    await expect(grid).toBeVisible();
+    await expect(grid.locator('button.suggestion-card')).toHaveCount(6);
 
     await page.getByTestId('composer-input').fill(QUESTION);
     await page.getByTestId('send-button').click();
